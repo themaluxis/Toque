@@ -72,6 +72,7 @@ class CompanionHub(
      */
     private var requireBowl: Boolean = false,
 ) {
+    @Volatile var webTimers: List<Pair<String, Long>> = emptyList()
     val pairing = PairingManager(clock, random, store, log = log)
 
     private val lock = Object()

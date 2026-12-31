@@ -239,6 +239,7 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
         return try {
             when (w[0]) {
                 "help" -> HELP
+                "web" -> "http://127.0.0.1:$port/web#" + hub.pairing.open(webOnly = true).secret
                 "pair" -> {
                     val o = hub.pairing.open()
                     "code ${o.code} (valable ${hub.pairing.validityMs / 1000} s)\nQR : ${hub.pairingPayload(address())}"

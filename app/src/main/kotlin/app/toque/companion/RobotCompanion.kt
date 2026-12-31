@@ -6,6 +6,7 @@ import android.app.Application
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import app.toque.ui.Timers
 import app.toque.ToqueApp
 import app.toque.core.companion.CompanionHub
 import app.toque.core.companion.CookSession
@@ -68,6 +69,12 @@ class RobotCompanion(private val app: ToqueApp) {
         log = { line -> app.log.write("compagnon", line) })
 
     init {
+        val kitchen = Timers.of(app)
+        fun syncTimers() {
+            hub.webTimers = (kitchen.ringing + kitchen.running).map { it.label to (System.nanoTime() / 1_000_000L + it.remaining(kitchen.now())) }
+        }
+        kitchen.listen { syncTimers() }
+        syncTimers()
         hub.setRemoteStart(app.prefs.remoteStart)
         // L'activité est suivie ici, sans rien lui demander d'autre que stopGuidedRecipe.
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {

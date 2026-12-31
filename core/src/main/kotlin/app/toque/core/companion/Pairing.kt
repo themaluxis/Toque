@@ -68,6 +68,7 @@ class PairingOffer(
     val expiresMono: Long,
     /** Moment d'expiration en heure murale, pour l'affichage. */
     val expiresAtWall: Long,
+    val webOnly: Boolean = false,
 ) {
     @Volatile var failures = 0
         internal set
@@ -231,7 +232,7 @@ class PairingManager(
             var found = -1
             // Pas de sortie anticipée : même durée quel que soit le téléphone trouvé.
             for (i in phones.indices) if (constantTimeEquals(phones[i].tokenHash, hash) && found < 0) found = i
-            if (found < 0) return null
+            if (found < 0 || expired(phones[found])) return null
             val p = phones[found].copy(lastSeenAt = clock.wallMs())
             phones[found] = p
             seenDirty = true
@@ -286,11 +287,16 @@ class PairingManager(
     }
 
     /** Ouvre l'appairage (écran du robot) ou remplace le code en cours (« Nouveau code »). */
-    fun open(): PairingOffer {
+    internal fun expired(phone: Phone) = phone.method == "web" && clock.wallMs() - phone.pairedAt !in 0L until 86400000L
+
+    fun cleanExpiredWeb() { list.filter(::expired).forEach { remove(it.id) } }
+
+    fun open(webOnly: Boolean = false): PairingOffer {
+        cleanExpiredWeb()
         val o = synchronized(lock) {
             val now = clock.monoMs()
             val code = String.format(java.util.Locale.ROOT, "%06d", random.nextInt(1_000_000))
-            val o = PairingOffer(code, randomHex(SECRET_BYTES), now, now + validityMs, clock.wallMs() + validityMs)
+            val o = PairingOffer(code, randomHex(SECRET_BYTES), now, now + validityMs, clock.wallMs() + validityMs, webOnly)
             offer = o
             o
         }
@@ -315,7 +321,9 @@ class PairingManager(
     /** Appairage par le secret du QR code. */
     fun pairWithSecret(secret: String): PairResult = pair(null, secret.trim())
 
-    private fun pair(code: String?, secret: String?): PairResult {
+    internal fun pairWeb(secret: String) = pair(null, secret, web = true)
+
+    private fun pair(code: String?, secret: String?, web: Boolean = false): PairResult {
         var pairingChanged = false
         var phonesChanged = false
         val result = synchronized(lock) {
@@ -329,7 +337,7 @@ class PairingManager(
                 }
             } else {
                 val match = if (code != null) constantTimeEquals(code, o.code) else constantTimeEquals(secret ?: "", o.secret)
-                if (!match) {
+                if (!match || web != o.webOnly) {
                     o.failures++
                     if (o.failures >= maxFailures) {
                         o.dead = true
@@ -345,7 +353,8 @@ class PairingManager(
                     var id = randomHex(4)
                     while (phones.any { it.id == id }) id = randomHex(4)
                     val now = clock.wallMs()
-                    val p = Phone(id, n, sha256Hex(token), now, now, if (code != null) "code" else "qr")
+                    val p = Phone(id, n, sha256Hex(token), now, now, if (web) "web" else if (code != null) "code" else "qr",
+                        label = if (web) "Web $n" else "", readOnly = web)
                     phones += p
                     offer = null
                     ended = PairingStatus.USED

@@ -92,11 +92,14 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
 
     private val host get() = hub.hostRef()
 
+    private val web = WebPanel(hub)
+
     override fun handle(request: HttpRequest): HttpResponse {
         if (!hostAllowed(request.header("host"))) return ApiError.response(421, "bad_host", "Host must be an IP address")
         val method = if (request.method == "HEAD") "GET" else request.method
         // Les segments sont séparés avant décodage : « %2F » ne change jamais la route.
         val all = request.segments
+        if (all.firstOrNull() == "web") return web.handle(request)
         if (all.isEmpty() || all[0] != "api" || all.size < 2) return ApiError.response(404, "not_found", "Not found")
         val seg = all.drop(1)
 
@@ -112,6 +115,7 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
 
         val phone = hub.pairing.authenticate(bearer(request))
             ?: return ApiError.response(401, "unauthorized", tr("Ce téléphone n'est pas appairé avec le robot"))
+        if (phone.method == "web") return HttpResponse.text(403, "Web only")
         hub.noteAuthenticated(request.remote)
         // Téléphone en lecture seule : il lit tout, ne commande rien. Il garde seulement ce qui le concerne
         // lui-même (se renommer, se désappairer, se mettre en lecture seule).

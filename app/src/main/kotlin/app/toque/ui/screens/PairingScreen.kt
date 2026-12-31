@@ -31,6 +31,7 @@ class PairingScreen(a: MainActivity) : Screen(a) {
     private enum class State { SHOW, STARTING, SERVER_ERROR, NO_WIFI, FULL, EXPIRED, DEAD, CONSUMED }
 
     private val companion: RobotCompanion? = a.app.companion
+    private var webMode = false
     private lateinit var qr: QrView
     private lateinit var qrMessage: TextView
     private lateinit var codeHint: TextView
@@ -109,7 +110,11 @@ class PairingScreen(a: MainActivity) : Screen(a) {
         // ---- à droite : comment faire, et les téléphones
         val right = Ui.vertical(c)
         val how = card()
-        how.addView(label(tr("Sur le téléphone")))
+        how.addView(Ui.button(c, "Android ⇄ Safari / Web", Ui.Style.SECONDARY, height = 46, textSize = 16f) {
+            webMode = !webMode
+            openCode()
+            render()
+        })
         how.addView(stepRow(1, tr("Connectez-le au Wi-Fi de la maison.")), Ui.lp(t = 12))
         how.addView(stepRow(2, tr("Ouvrez l'application Toque Compagnon et scannez le QR code.")), Ui.lp(t = 12))
         how.addView(stepRow(3, tr("Il s'ajoute à la liste ci-dessous.")), Ui.lp(t = 12))
@@ -194,9 +199,10 @@ class PairingScreen(a: MainActivity) : Screen(a) {
     /** Nouveau code, s'il y a du Wi-Fi et de la place pour un téléphone de plus. */
     private fun openCode() {
         val p = companion?.hub?.pairing ?: return
+        p.cleanExpiredWeb()
         if (address == null || p.list.size >= p.maxPhones) return
         try {
-            p.open()
+            p.open(webOnly = webMode)
         } catch (t: Throwable) {
             a.app.log.write("compagnon", "ouverture de l'appairage : $t")
         }
@@ -249,7 +255,8 @@ class PairingScreen(a: MainActivity) : Screen(a) {
         val showing = st == State.SHOW && live != null
         if (showing) {
             val payload = try {
-                comp!!.hub.pairingPayload(address!!)
+                if (webMode) "http://$address:${comp!!.hub.port}/web#${live!!.secret}"
+                else comp!!.hub.pairingPayload(address!!)
             } catch (t: Throwable) {
                 null
             }
@@ -262,10 +269,11 @@ class PairingScreen(a: MainActivity) : Screen(a) {
                     null
                 }
             }
-            codeText.text = live!!.code.let { it.substring(0, 3) + " " + it.substring(3) }
+            codeHint.text = if (webMode) "Safari · 24 h" else tr("Ou saisissez ce code sur le téléphone")
+            codeText.text = if (webMode) "Web" else live!!.code.let { it.substring(0, 3) + " " + it.substring(3) }
             val port = comp!!.hub.port
             addressText.text = tr("Adresse du robot : %s", if (port == CompanionHub.DEFAULT_PORT) address!! else "$address:$port")
-            val left = live.expiresMono - SystemCompanionClock.monoMs()
+            val left = live!!.expiresMono - SystemCompanionClock.monoMs()
             validLabel.text = tr("Valable encore")
             validLabel.setTextColor(Ui.TEXT2)
             validTime.text = minutes(left)

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toque · Connect</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:560px;background:#f4f3ea;color:#143c33;padding:24px 18px;font:17px system-ui}
+header,section,footer{display:flex;gap:12px;align-items:center}header{justify-content:space-between}
+article,section div{padding:18px;border-radius:20px;background:white;margin:10px 0}
+article{background:#12483c;color:#fff;padding:24px}h1{font-size:28px}h2{font-size:24px;margin:12px 0}
+small{opacity:.8}strong{display:block;font-size:30px;margin-top:8px;font-variant-numeric:tabular-nums}
+section div,button{flex:1}button{border:none;border-radius:16px;font:inherit;font-weight:650;padding:18px 8px;background:#f7ce75;color:#173b31}
+#stop{background:#a93729;color:white}button:disabled{opacity:.33}#warning{color:#972d21}#timers{white-space:pre-line}p{overflow-wrap:anywhere}
+</style>
+<header><h1>Toque</h1><small id="status" role="status">Connexion…</small></header>
+<article><small id="stage">Monsieur Cuisine Connect</small><h2 id="title">Votre cuisine</h2><p id="step"></p><strong id="remaining">—</strong></article>
+<section><div>Température<strong id="temp">—</strong></div><div>Balance<strong id="weight">—</strong></div></section>
+<p id="timers"></p><p id="warning" role="alert"></p>
+<footer><button id="pause" disabled>Pause</button><button id="stop" disabled>Arrêter</button></footer>
+<p><small id="rights"></small></p>
+<script>
+const el=id=>document.getElementById(id), show=(id,value)=>el(id).textContent=value
+const secret=location.hash.slice(1)
+history.replaceState(null,'','/web')
+let token=sessionStorage.getItem('toque')||'', busy=false, ticket='', last=0
+function duration(ms){
+  const n=Math.ceil(ms/1000)
+  return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+}
+function disable(){el('pause').disabled=el('stop').disabled=true; ticket=''}
+async function call(path,body=''){
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),4500)
+  try {
+    const response=await fetch('/web/'+path,{method:'POST',redirect:'error',cache:'no-store',signal:controller.signal,
+      headers:{'X-Toque':'1',Authorization:'Bearer '+token},body})
+    if(response.status===401 || path==='pair'&&!response.ok){token='';sessionStorage.removeItem('toque')}
+    if(!response.ok)throw Error('refus')
+    return await response.json()
+  } finally {clearTimeout(timer)}
+}
+function draw(s){
+  const m=s.machine,j=s.job,r=s.session
+  show('status',m.linkLabel||'Connecté')
+  show('title',r?.title||j?.label||'Au repos')
+  show('stage',r?'Étape '+(r.current+1)+' / '+r.stepCount:'Monsieur Cuisine Connect')
+  show('step',r?.steps.find(x=>x.index===r.current)?.text||j?.kindLabel||'')
+  show('remaining',j?(j.state==='PAUSED'?'Pause · ':'')+duration(j.remainingMs):'—')
+  show('temp',m.hasSample&&m.tempKnown!==false?m.tempC+' °C':'—')
+  show('weight',m.hasSample&&m.weightValid!==false?m.weightG+' g':'—')
+  show('timers',s.timers.map(([name,ms])=>name+' · '+(ms?duration(ms):'Terminé')).join('\n'))
+  show('warning',m.faultMessage||(m.lidOpen?'Couvercle ouvert':''))
+  show('rights',s.readOnly?'Lecture seule · Autorisations sur le robot':'Départ et reprise sur le robot')
+  ticket=s.ticket;last=Date.now()
+  for(const key of ['pause','stop']) el(key).disabled=s.readOnly||!s.can[key].allowed
+}
+async function refresh(action,body){
+  if(busy||document.hidden)return
+  busy=true
+  try{
+    if(action==='pair'){token=(await call(action,body)).token;sessionStorage.setItem('toque',token)}
+    else if(action)await call(action,body)
+    if(!token)throw Error()
+    const state=await call('state')
+    if(!document.hidden)draw(state)
+  }catch(e){disable();show('status',token?'État non actualisé':'Scannez un nouveau QR Web')
+    if(action&&action!=='pair')alert('Commande non confirmée. Vérifiez le robot.')}
+  finally{busy=false}
+}
+for(const key of ['pause','stop'])el(key).onclick=()=>{
+  if(!ticket||busy||Date.now()-last>4500)return
+  const proof=ticket;disable();refresh(key,proof)
+}
+document.onvisibilitychange=()=>{disable();if(!document.hidden)refresh()}
+refresh(secret?'pair':'',secret)
+setInterval(()=>{if(token)refresh()},1500)
+</script></html>
