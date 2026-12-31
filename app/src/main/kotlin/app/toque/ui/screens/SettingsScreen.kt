@@ -803,6 +803,8 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
 
     /** Les recettes écrites sur ce robot : un fichier pour les sauvegarder ou les passer à un autre robot. */
     private fun myRecipesPage(p: LinearLayout) {
+        if (a.prefs.robot === app.toque.core.robot.RobotProfiles.MC_CONNECT)
+            p.addView(link(tr("Importer un lien Cookomix ou coller du texte")) { a.push(ImportScreen(a)) })
         p.addView(hint(tr("Sauvegardez vos recettes, ou passez-les à un autre robot, avec le fichier %s du dossier Download.", UserRecipes.FILE_NAME)), Ui.lp(t = 12))
         val files = Ui.horizontal(c)
         files.addView(Ui.button(c, tr("Exporter"), Ui.Style.SECONDARY, Icon.Kind.UPLOAD, height = 52, textSize = 18f) { recipeFiles(export = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))

@@ -37,7 +37,7 @@ import app.toque.ui.Screen
 import app.toque.ui.Ui
 
 /** Petits éléments communs aux deux écrans d'édition. */
-private object Edit {
+internal object Edit {
     fun field(c: Context, value: String, hint: String, lines: Int = 1, number: Boolean = false, size: Float = 21f): EditText =
         EditText(c).apply {
             setText(value)
@@ -149,6 +149,7 @@ class RecipeEditScreen(
     private val isNew: Boolean,
     /** Une proposition IA qui prend la place de la recette enregistrée sous cet identifiant. */
     private val replaces: Boolean = false,
+    private val importedPhoto: String? = null,
 ) : Screen(a) {
     companion object {
         /** Durée du message « Ingrédient supprimé · Rétablir ». */
@@ -196,6 +197,10 @@ class RecipeEditScreen(
         // ---- gauche : la recette et ses ingrédients
         val left = Ui.vertical(c)
         val form = Ui.vertical(c)
+        if (isNew && start.title.isBlank() && start.steps.isEmpty() && a.prefs.robot === RobotProfiles.MC_CONNECT)
+            form.addView(Ui.button(c, tr("Importer un lien Cookomix ou coller du texte"), Ui.Style.SECONDARY, height = 48, textSize = 16f) {
+                if (!dirty) a.replace(ImportScreen(a)) else a.toast(tr("Enregistrer"), Ui.WARN)
+            })
         if (draft.aiAssisted) form.addView(Ui.text(c, tr("Générée par IA") + " · " + tr("Vérifiez la recette IA"),
             18f, Ui.WARN, Ui.MEDIUM), Ui.lp(b = 8))
         form.addView(Edit.label(c, tr("Titre")))
@@ -527,7 +532,9 @@ class RecipeEditScreen(
         }
         // Les limites de l'éditeur (communes avec le téléphone) ; ce qui n'a pas changé n'est pas rejugé.
         RecipeRules.check(r, start)?.let { a.toast(it.message, Ui.WARN); return }
-        saveChecked(r)
+        saveChecked(if (start.id.startsWith("perso-web-")) r.copy(steps = r.steps.map {
+            if (it.machine != null) it.copy(needsReview = true, reviewAlone = true) else it
+        }) else r)
     }
 
     private fun saveChecked(edited: Recipe) {
@@ -540,6 +547,7 @@ class RecipeEditScreen(
         if (replaces) { if (adj != RecipeAdjustments(note = adj.note)) a.app.recipes.setAdjustments(r.id, RecipeAdjustments(note = adj.note)) }
         else if (adj.servings != 0) a.app.recipes.setAdjustments(r.id, adj.copy(servings = 0))
         a.app.recipes.saveUser(r)
+        importedPhoto?.let { ImportScreen.loadPhoto(a, r, it) }
         dirty = false
         a.toast(tr("Recette enregistrée dans Mes recettes"), Ui.OK)
         a.back()
@@ -548,7 +556,7 @@ class RecipeEditScreen(
         val page = a.current as? RecipeScreen
         if (page != null && page.recipe.id == r.id) a.replace(RecipeScreen(a, saved)) else a.push(RecipeScreen(a, saved))
         // Compte toqueapp.org relié : mise à jour en ligne, ou proposer de la publier.
-        if (!saved.aiAssisted) SitePublish.afterSave(a, saved)
+        if (!saved.aiAssisted && !saved.id.startsWith("perso-web-")) SitePublish.afterSave(a, saved)
         // Nouvelle recette IA : son image, proposée ou créée d'office selon le réglage (demande payante).
         else if (isNew && saved.image.isBlank() && AiImages.possible(a, saved)) when (AiSettings(c).images) {
             AiSettings.IMAGE_ALWAYS -> AiImages.generate(a, saved)
