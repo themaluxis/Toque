@@ -250,7 +250,7 @@ class ManualScreen(
         // L'instantané qui suivra la réponse porte le réglage : les cartes l'attendent encore un peu.
         ownTargetUntil = maxOf(ownTargetUntil, SystemClock.uptimeMillis() + 1_500)
         a.machine.adjust(sp, tl, rv, total, s.hotBlendConfirmed, sl) { v ->
-            if (!v.ok && v.has(SafetyPolicy.HOT_BLEND)) {
+            if (!v.ok && v.has(SafetyPolicy.HOT_BLEND) && v.violations.size == 1) {
                 // La confirmation envoie le réglage demandé à l'ouverture de la fenêtre, quoi qu'il arrive entre-temps.
                 val shown = sp ?: a.snapshot.jobSpeed
                 val q = if (RobotProfiles.active.capabilities.measuresTemperature) tr("Le bol est à %d °C. Passer à la vitesse %d ?", a.snapshot.actualTempC, shown)

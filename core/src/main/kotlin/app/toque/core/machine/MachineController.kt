@@ -618,7 +618,8 @@ class MachineController(
 
     /**
      * Modifie un travail manuel en cours (vitesse, température, sens, durée totale).
-     * Un changement de sens passe par un arrêt confirmé.
+     * Un changement de sens passe par un arrêt confirmé. Refusé sans mesure récente de la base ; un refus
+     * ne change rien au programme en cours, et [stop] reste toujours possible.
      */
     fun adjust(speed: Int? = null, temperatureLevel: Int? = null, direction: Direction? = null,
                totalMs: Long? = null, hotBlendConfirmed: Boolean = false,
@@ -644,7 +645,10 @@ class MachineController(
             totalMs = newTotal,
             hotBlendConfirmed = j.spec.hotBlendConfirmed || hotBlendConfirmed,
         )
-        val v = ArrayList(SafetyPolicy.checkJob(spec, actualTemp()))
+        // En marche, le réglage part tout de suite : mêmes préconditions qu'un démarrage. En pause (couvercle
+        // ouvert, par exemple), rien ne part et [resume] les revérifie.
+        val v = if (j.state == JobState.PAUSED) ArrayList() else ArrayList(baseChecks(now))
+        v += SafetyPolicy.checkJob(spec, actualTemp())
         if (!codec.accepts(s.operation, s.speed, s.temperatureLevel, s.direction, s.program, s.smartLevel, s.programCelsius))
             v += Violation("unsupported", tr("Programme pas encore pris en charge sur ce robot"))
         if (newTotal < j.totalElapsed + 1_000) v += Violation("past", tr("Durée déjà écoulée"))

@@ -472,6 +472,39 @@ class ControllerTest {
         assertFalse(b.c.adjust(speed = 6).ok)
     }
 
+    /** L'âge de la dernière mesure décide, au seuil de la configuration près ; un refus ne change rien. */
+    @Test fun adjustNeedsAFreshSample() {
+        for (freshMs in listOf(800L, 400L)) {
+            for ((age, accepted) in listOf(freshMs - 1 to true, freshMs to true, freshMs + 1 to false)) {
+                val b = Bench(ControllerConfig(freshMs = freshMs)).ready()
+                assertTrue(b.c.startJob(Programs.manual(2, 0, Direction.CLOCKWISE, 60_000)).ok)
+                b.step(2_000)
+                b.clock.now += age
+                val before = b.snap
+                assertEquals(age, before.sampleAgeMs)
+                val v = b.c.adjust(speed = 3, totalMs = 90_000)
+                assertEquals("âge $age, seuil $freshMs : ${v.message}", accepted, v.ok)
+                if (accepted) continue
+                assertTrue(v.has("stale"))
+                assertEquals(before, b.snap)
+                assertTrue("l'arrêt reste disponible", b.c.stop().ok)
+                assertEquals(JobState.ABORTED.name, b.snap.jobState)
+            }
+        }
+    }
+
+    /** En pause couvercle ouvert, le réglage se prépare ; c'est la reprise qui exige le couvercle fermé. */
+    @Test fun adjustWhilePausedIsCheckedOnResume() {
+        val b = Bench().ready()
+        assertTrue(b.c.startJob(Programs.manual(2, 0, Direction.CLOCKWISE, 60_000)).ok)
+        b.step(2_000)
+        b.board.lidOpen = true
+        b.step(300)
+        assertEquals(JobState.PAUSED.name, b.snap.jobState)
+        assertTrue(b.c.adjust(speed = 3).ok)
+        assertTrue(b.c.resume().has("lid"))
+    }
+
     @Test fun longPauseCancels() {
         val b = Bench().ready()
         b.c.startJob(Programs.manual(2, 0, Direction.CLOCKWISE, 60_000))
