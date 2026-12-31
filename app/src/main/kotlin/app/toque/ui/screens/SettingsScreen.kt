@@ -409,6 +409,74 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         renderSources()
     }
 
+    private fun personalApi() {
+        val s = app.toque.ai.AiSettings(c)
+        val api = app.toque.core.ai.PersonalApi
+        val form = Ui.vertical(c)
+        val url = field(s.endpoint, "https://raspberry.local:8317/v1")
+        val model = field(s.alias, "Modèle / alias")
+        val token = field("", tr("Clé API %s", api.provider.label)).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSaveEnabled = false
+        }
+        val message = hint("")
+        val http = android.widget.CheckBox(c).apply {
+            text = tr("HTTP local • le jeton circulera en clair")
+            isChecked = s.endpoint.startsWith("http://")
+            setTextColor(Ui.TEXT)
+        }
+        val dialog = android.app.Dialog(a)
+        fun save(): Boolean {
+            val base = runCatching { api.base(url.text.toString(), http.isChecked) }.getOrNull()
+            val alias = model.text.toString().trim()
+            val key = token.text.toString().trim()
+            if (base == null || alias.length !in 1..160 || alias.any(Char::isISOControl) ||
+                ((base != s.endpoint || !s.hasKey(api.provider)) && key.isEmpty())) {
+                message.text = tr("Vérifiez l’adresse, le modèle et la clé.")
+                return false
+            }
+            if (!s.configure(base, alias) || (key.isNotEmpty() && !s.saveKey(api.provider, key))) {
+                message.text = tr("Erreur")
+                return false
+            }
+            token.text.clear()
+            fillAiModels()
+            refreshAi()
+            return true
+        }
+        form.setPadding(24,16,24,16)
+        form.setBackgroundColor(Ui.SURFACE2)
+        form.addView(hint("CLIProxyAPI · Chat Completions"))
+        for (v in listOf(url, model, token)) form.addView(v, Ui.lp(h = Ui.u(52), t = 6))
+        form.addView(http)
+        form.addView(message)
+        var task: app.toque.ai.AiClient.Task? = null
+        form.addView(link(tr("Enregistrer et tester les modèles")) {
+            if (save()) {
+                task?.cancel()
+                message.text = "…"
+                task = app.toque.ai.AiClient.models(c) { result ->
+                    val names = result.value.orEmpty()
+                    message.text = result.error ?: names.joinToString(", ").take(600).ifEmpty { "—" }
+                    if (names.isNotEmpty()) android.app.AlertDialog.Builder(a).setItems(names.toTypedArray()) { _, i ->
+                        model.setText(names[i])
+                    }.show()
+                }
+            }
+        })
+        form.addView(link(tr("Enregistrer")) { if (save()) dialog.dismiss() })
+        form.addView(link(tr("Supprimer la clé")) {
+            s.deleteKey(api.provider)
+            token.text.clear()
+            dialog.dismiss()
+        })
+        dialog.setContentView(android.widget.ScrollView(c).apply { addView(form) })
+        dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.setOnDismissListener { task?.cancel(); token.text.clear(); refreshAi() }
+        dialog.show()
+        dialog.window?.setLayout((c.resources.displayMetrics.widthPixels * .8).toInt(), Ui.WRAP)
+    }
+
     private fun aiPage(p: LinearLayout) {
         val s = app.toque.ai.AiSettings(c)
         group(p, tr("Assistant IA"))
@@ -418,6 +486,7 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         group(p, tr("Clés API"))
         aiKeys = Ui.vertical(c)
         p.addView(aiKeys, Ui.lp(t = 4, b = 8))
+        p.addView(link("CLIProxyAPI · API personnelle") { personalApi() })
         group(p, tr("Modèles"))
         aiModels = Ui.vertical(c)
         p.addView(aiModels)
@@ -492,9 +561,13 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         aiModels.addView(choice(tr("Modèle de transcription"), dropdown(s.speechProvider.transcription.map {
             it to if (it == "whisper-1") "$it · " + tr("ancien modèle") else it
         }, s.transcriptionModel) { s.transcriptionModel = it; refreshAi() }))
-        aiModels.addView(choice(tr("Fournisseur pour le texte"), dropdown(providers.forText.map { it.id to it.label }, s.textProvider.id) {
-            s.textProvider = providers.of(it); aiModels.post { fillAiModels(); refreshAi() }
+        aiModels.addView(choice(tr("Fournisseur pour le texte"), dropdown((providers.forText + app.toque.core.ai.PersonalApi.provider).map { it.id to it.label }, s.textProvider.id) {
+            s.textProvider = if (it == "personal") app.toque.core.ai.PersonalApi.provider else providers.of(it); aiModels.post { fillAiModels(); refreshAi() }
         }))
+        if (s.textProvider === app.toque.core.ai.PersonalApi.provider) {
+            aiModels.addView(link("CLIProxyAPI · " + s.alias) { personalApi() })
+            return
+        }
         aiModels.addView(choice(tr("Modèle pour les recettes"), dropdown(s.textProvider.text.map { it to it }, s.textModel) {
             s.textModel = it; refreshAi()
         }))

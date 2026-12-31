@@ -1,4 +1,8 @@
 {
+  "Supprimer la clé": "Usuń klucz",
+  "Enregistrer et tester les modèles": "Zapisz i sprawdź modele",
+  "Vérifiez l’adresse, le modèle et la clé.": "Sprawdź adres, model i klucz.",
+  "HTTP local • le jeton circulera en clair": "Lokalny HTTP • token przesyłany bez szyfrowania",
   "_name": "Polski",
   "%d favoris": "Ulubione: %d",
   "%d fois": "%d razy",

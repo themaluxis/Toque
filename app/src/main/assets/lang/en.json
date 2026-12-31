@@ -1,4 +1,8 @@
 {
+  "Supprimer la clé": "Delete key",
+  "Enregistrer et tester les modèles": "Save and check models",
+  "Vérifiez l’adresse, le modèle et la clé.": "Check the address, model and key.",
+  "HTTP local • le jeton circulera en clair": "Local HTTP • token sent in clear text",
   "_name": "English",
   "%d favoris": "%d favourites",
   "%d fois": "%d times",

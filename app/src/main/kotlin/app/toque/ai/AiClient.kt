@@ -25,6 +25,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
 import java.net.URL
+import java.net.HttpURLConnection
+import app.toque.core.ai.PersonalApi
 import java.util.UUID
 import java.util.concurrent.Executors
 import javax.net.ssl.HttpsURLConnection
@@ -52,7 +54,8 @@ internal object AiClient {
     class Task {
         @Volatile var cancelled = false
             private set
-        @Volatile var connection: HttpsURLConnection? = null
+        @Volatile var base = ""
+        @Volatile var connection: HttpURLConnection? = null
         fun cancel() {
             cancelled = true
             val c = connection ?: return
@@ -86,7 +89,8 @@ internal object AiClient {
                 val settings = AiSettings(c)
                 val pr = provider(settings)
                 settings.gap(pr)?.let { throw Fault(gapMessage(it, pr)) }
-                val key = settings.key(pr) ?: throw Fault(tr("Impossible de déchiffrer la clé API. Saisissez-la de nouveau."))
+                if (pr === PersonalApi.provider) task.base = PersonalApi.base(settings.endpoint, true)
+                val key = settings.key(pr, task.base) ?: throw Fault(tr("Impossible de déchiffrer la clé API. Saisissez-la de nouveau."))
                 Result(value = action(task, c, settings, pr, key))
             } catch (e: Fault) {
                 Result(error = e.display)
@@ -109,6 +113,11 @@ internal object AiClient {
      * La clé de [provider] est-elle acceptée ? Une lecture de la liste de ses modèles : gratuite, et rien
      * de la personne ne part avec elle.
      */
+    fun models(c: Context, done: (Result<List<String>>) -> Unit) =
+        run(c, { PersonalApi.provider }, { task, ctx, _, pr, key ->
+            PersonalApi.models(request(task, ctx, pr, key, "models", "", 0, method = "GET"))
+        }, done)
+
     fun checkKey(c: Context, provider: AiProvider, done: (Result<List<String>>) -> Unit) = run(c, { provider }, { task, ctx, _, pr, key ->
         // La liste dit aussi quels modèles proposés par Toque ce compte ne connaît pas (rendus dans le résultat).
         val missing = AiProtocol.missingModels(pr, request(task, ctx, pr, key, "models", "", 0, maxBytes = 2 * 1024 * 1024, method = "GET"))
@@ -118,6 +127,7 @@ internal object AiClient {
 
     /** Au journal : le temps mis par une réponse et les jetons comptés par le service, sans rien de son contenu. */
     private fun took(c: Context, pr: AiProvider, path: String, model: String, started: Long, raw: String) {
+        if (pr === PersonalApi.provider) return
         val seconds = (android.os.SystemClock.elapsedRealtime() - started) / 1000.0
         val usage = AiProtocol.usageSummary(raw)
         note(c, "${pr.id} $path : $model, %.1f s".format(java.util.Locale.ROOT, seconds) + if (usage.isEmpty()) "" else " · $usage")
@@ -229,7 +239,7 @@ internal object AiClient {
     }
 
     /** Le début du corps d'une réponse d'erreur (16 ko au plus) ; vide s'il ne se lit pas. */
-    private fun errorBody(conn: HttpsURLConnection): String = try {
+    private fun errorBody(conn: HttpURLConnection): String = try {
         conn.errorStream?.use { stream ->
             val out = ByteArrayOutputStream()
             val buf = ByteArray(2048)
@@ -247,10 +257,10 @@ internal object AiClient {
                         instructions: String, input: String, ask: AiProtocol.Ask): String {
         // Seule une recette se fait attendre plusieurs minutes.
         val wait = if (ask == AiProtocol.Ask.RECIPE) RECIPE_WAIT_MS else SHORT_WAIT_MS
-        if (pr === AiProviders.MISTRAL) {
+        if (pr === AiProviders.MISTRAL || pr === PersonalApi.provider) {
             // La même demande sous des formes de plus en plus tolérantes (AiProtocol.mistralVariants) : un refus
             // de forme fait essayer la suivante, tout autre refus s'arrête là. La relecture reste aussi stricte.
-            val variants = AiProtocol.mistralVariants(model)
+            val variants = if (pr === PersonalApi.provider) listOf(true to false, false to false) else AiProtocol.mistralVariants(model)
             for ((n, variant) in variants.withIndex()) {
                 val (strict, effort) = variant
                 val body = AiProtocol.mistralChatRequest(model, instructions, input, ask, strict, effort).toByteArray(Charsets.UTF_8)
@@ -281,11 +291,12 @@ internal object AiClient {
                         maxBytes: Int = 256 * 1024, readTimeout: Int = SHORT_WAIT_MS, method: String = "POST",
                         discard: Boolean = false, write: (OutputStream) -> Unit = {}): String {
         check(!task.cancelled)
-        val conn = URL("https://${pr.host}/v1/$path").openConnection() as HttpsURLConnection
+        val base = if (pr === PersonalApi.provider) task.base else "https://${pr.host}/v1"
+        val conn = URL("$base/$path").openConnection() as HttpURLConnection
         task.connection = conn
         try {
             check(!task.cancelled)
-            conn.sslSocketFactory = ExtraRoots.socketFactory(c)
+            if (conn is HttpsURLConnection) conn.sslSocketFactory = ExtraRoots.socketFactory(c)
             conn.instanceFollowRedirects = false
             conn.requestMethod = method
             conn.connectTimeout = 15000
@@ -302,7 +313,7 @@ internal object AiClient {
             if (status !in 200..299) {
                 // Le motif donné par le service (code, champ, message), jamais la demande ni la clé : au journal,
                 // pour qu'un refus se comprenne sans brancher le robot. Rien du corps pour une clé refusée.
-                val raw = if (status == 401) "" else errorBody(conn)
+                val raw = if (status == 401 || pr === PersonalApi.provider) "" else errorBody(conn)
                 val summary = AiProtocol.errorSummary(raw)
                 runCatching {
                     (c.applicationContext as? app.toque.ToqueApp)?.log?.write("ia",
