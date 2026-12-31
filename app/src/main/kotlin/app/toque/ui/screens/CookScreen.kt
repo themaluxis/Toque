@@ -143,6 +143,8 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         speaker.speak(step.text.ifBlank { step.machine?.summary.orEmpty() }, locale)
     }
     /** Bip de pesée : armé tant que le poids est sous la quantité, joué une fois en l'atteignant. */
+    private val weighAdvance = app.toque.core.recipes.WeighAdvance()
+    private var followWeight = false
     private var weighArmed = false
     /** Tare refaite en enlevant le couvercle (#175) : étape où c'est fait (une fois), attente du poids posé. */
     private var lidTareStep = -1
@@ -353,6 +355,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         hotAsked.clear()
         if (recipe.aiAssisted) hotBlendOk = false
         index = i
+        weighAdvance.reset()
         weighArmed = false
         lidTarePending = false
         a.prefs.guidedRecipe = recipe.id
@@ -690,6 +693,12 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
      * durée qu'elle donne, et la liste complète. Rien de reconnu : la coche, comme avant.
      */
     private fun handPanel(step: Step) {
+        if (step.weigh != null && index < recipe.steps.lastIndex && !recipe.aiAssisted) {
+            panel.addView(Ui.switchRow(c, tr("Avancer après pesée stable"), followWeight) {
+                weighAdvance.reset()
+                followWeight = it
+            })
+        }
         val all = recipe.allIngredients
         val matched = StepIngredients.mentioned(all, step.text)
         val seconds = StepDurations.find(step.text) ?: 0
@@ -856,7 +865,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         val written = s.machine ?: return false
         // Réglage tapé sur un téléphone, encore à vérifier : jamais enchaîné, il a sa propre carte. (Un réglage
         // importé à vérifier s'enchaîne comme avant : la première étape de la série le liste et se vérifie.)
-        if (s.reviewAlone && s.needsReview && i !in reviewed) return false
+        if ((s.reviewAlone || followWeight) && s.needsReview && i !in reviewed) return false
         // Réglage adopté à la place d'un réglage refusé : il s'enchaîne ; un refusé non adopté, jamais.
         val m = machine(i) ?: return false
         val prev = machine(i - 1) ?: return false
@@ -875,6 +884,13 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         if (s.busy) launchPending = false
         if (s.busy || s.jobActive) speech?.stop() else if (speechWaiting) speakStep()
         showSnapshot(s)
+        val current = recipe.steps.getOrNull(index)
+        val target = current?.weigh?.grams
+        if (followWeight && target != null && current.machine == null && !current.needsReview &&
+            !stopped && index < recipe.steps.lastIndex && !launchPending && a.isUncovered(this) &&
+            (!a.prefs.requireBowl || s.bowlDetected)) {
+            if (weighAdvance.accept(s, target, android.os.SystemClock.elapsedRealtime())) go(index + 1)
+        } else weighAdvance.reset()
         publish()
     }
 
@@ -1034,6 +1050,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
      * pour les téléphones. Recouvert par un autre écran (« Ajuster à la main »), elle continue.
      */
     override fun onHide() {
+        weighAdvance.reset()
         speech?.close()
         speech = null
         unsubTimers?.invoke()
@@ -1041,7 +1058,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         view.post { if (!a.isOnStack(this)) endSession(completed = false, resumable = a.prefs.guidedRecipe == recipe.id) }
     }
 
-    override fun onAppPause() { speech?.stop() }
+    override fun onAppPause() { weighAdvance.reset(); speech?.stop() }
 
     /**
      * La recette telle qu'elle cuit, pour les téléphones : les réglages adoptés à la place des
