@@ -1576,7 +1576,7 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
 
     private fun renderUpdate() {
         val r = release
-        val installed = tr("Version installée : %s", updater.installedVersion)
+        val installed = "Personal · Connect · " + tr("Version installée : %s", updater.installedVersion)
         updText.setTextColor(if (upd == Upd.ERROR) Ui.WARN else if (upd == Upd.AVAILABLE) Ui.TEXT else Ui.TEXT2)
         updText.text = when (upd) {
             Upd.IDLE -> installed + "\n" + tr("Les nouvelles versions sont publiées sur GitHub.")
@@ -1617,6 +1617,8 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         renderUpdate()
         Thread {
             try {
+                val official = runCatching { updater.latest(official = true).version }.getOrNull()
+                if (official != null) view.post { android.widget.Toast.makeText(c, "Toque upstream · $official", 1).show() }
                 val r = updater.latest()
                 view.post {
                     release = r

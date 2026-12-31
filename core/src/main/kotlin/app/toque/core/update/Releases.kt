@@ -15,6 +15,17 @@ data class Release(
 
 /** Lecture de l'API GitHub « dernière version » et comparaison de numéros de version. */
 object Releases {
+    const val PERSONAL = "themaluxis/Toque"
+    const val PERSONAL_URL = "https://api.github.com/repos/$PERSONAL/releases/latest"
+
+    fun personal(json: String, smart: Boolean): Release {
+        val r = parse(json, smart)
+        val name = "Toque-personal-Connect-${r.version}.apk"
+        require(!smart && Regex("v[0-9]+([.][0-9]+){2,3}").matches(r.tag))
+        require(r.apkName == name && r.apkUrl == "https://github.com/$PERSONAL/releases/download/${r.tag}/$name")
+        return r
+    }
+
     const val REPO = "Wuki60/MrCuisineVibeConnect"
     const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
     const val PAGE_URL = "https://github.com/$REPO/releases"

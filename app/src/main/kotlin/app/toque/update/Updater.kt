@@ -48,8 +48,8 @@ class Updater(private val context: Context) {
             ToqueApp.of(context).prefs.robot.isSmart
 
     /** Dernière version publiée (lève [Failure] avec un message lisible). */
-    fun latest(): Release {
-        val c = open(Releases.LATEST_URL, "application/vnd.github+json")
+    fun latest(official: Boolean = false): Release {
+        val c = open(if (official) Releases.LATEST_URL else Releases.PERSONAL_URL, "application/vnd.github+json")
         try {
             when (val code = c.responseCode) {
                 200 -> {}
@@ -58,7 +58,7 @@ class Updater(private val context: Context) {
                 else -> throw Failure(tr("GitHub a répondu %d", code))
             }
             val text = c.inputStream.bufferedReader().use { it.readText() }
-            val r = try { Releases.parse(text, smartApk) } catch (e: IllegalArgumentException) { throw Failure(tr("Réponse GitHub illisible")) }
+            val r = try { if (official) Releases.parse(text, smartApk).copy(apkUrl = null) else Releases.personal(text, smartApk) } catch (e: IllegalArgumentException) { throw Failure(tr("Réponse GitHub illisible")) }
             log.write("maj", "dernière version publiée : ${r.version} (installée : $installedVersion)")
             return r
         } catch (e: IOException) {
