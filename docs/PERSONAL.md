@@ -1,6 +1,6 @@
 # Toque personnel pour Monsieur Cuisine Connect
 
-Cette branche cible le Monsieur Cuisine Connect sous Android 6. La première version OTA est `0.17.0.1` (code Android 27). Elle conserve le paquet `app.toque` et la clé publique du projet pour être installable par-dessus la version personnelle de test. Sauvegarder ses données avant la première installation.
+Cette branche cible le Monsieur Cuisine Connect sous Android 6. La première version OTA est `0.17.0.2` (code Android 28). Elle conserve le paquet `app.toque` et la clé publique du projet pour être installable par-dessus la version personnelle de test. Sauvegarder ses données avant la première installation.
 
 ## Installer et mettre à jour le Connect
 
@@ -103,12 +103,12 @@ Si `personal` a avancé indépendamment, reprendre la fusion et les contrôles. 
 
 Les poussées sur `personal` et les demandes de fusion vers cette branche déclenchent les tests et la compilation de débogage. Le canal installable vise la [dernière publication de themaluxis/Toque](https://github.com/themaluxis/Toque/releases/latest). La version officielle affichée est informative. La branche principale contient encore le workflow de publication officiel. Conserver `upstream` comme référence directe et vérifier les réglages Actions avant de mettre à jour le miroir.
 
-Pour diffuser une nouvelle version, augmenter `versionName` à quatre nombres et `versionCode` dans `app/build.gradle.kts`, valider les tests de la branche et pousser le commit sur `personal`. Le quatrième nombre correspond à la révision personnelle. Une fois la diffusion décidée, créer et pousser un tag annoté correspondant exactement à la version. Exemple pour la révision suivante, après avoir augmenté le code à 28 et la version à 0.17.0.2.
+Pour diffuser une nouvelle version, augmenter `versionName` à quatre nombres et `versionCode` dans `app/build.gradle.kts`, valider les tests de la branche et pousser le commit sur `personal`. Le quatrième nombre correspond à la révision personnelle. Une fois la diffusion décidée, créer et pousser un tag annoté correspondant exactement à la version. Exemple pour la révision suivante, après avoir augmenté le code à 29 et la version à 0.17.0.3.
 
 ```bash
 git switch personal
-git tag -a v0.17.0.2 -m "Résumé des changements à afficher sur le robot"
-git push origin refs/tags/v0.17.0.2
+git tag -a v0.17.0.3 -m "Résumé des changements à afficher sur le robot"
+git push origin refs/tags/v0.17.0.3
 ```
 
 Le job `publish-connect` vérifie le tag et son appartenance à la branche, exécute les tests de mise à jour, compile la variante de publication et contrôle le paquet Android, le certificat, les numéros et la variante Connect. Il crée ensuite une publication stable avec un seul APK et le texte du tag. Les premiers 280 caractères sur quatre lignes au maximum sont affichés par Toque.

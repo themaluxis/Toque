@@ -68,5 +68,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          git for-each-ref --format='%(contents)' "refs/tags/$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" "$APK" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-            --title "Toque personnel · Connect ${GITHUB_REF_NAME#v}" --notes-from-tag
+            --title "Toque personnel · Connect ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

@@ -38,8 +38,8 @@ android {
         targetSdk = 28
         // Canal personnel Connect. Augmenter ces deux valeurs à chaque publication OTA.
         // Le quatrième nombre de versionName identifie la révision personnelle.
-        versionCode = 27
-        versionName = "0.17.0.1"
+        versionCode = 28
+        versionName = "0.17.0.2"
         // APK du Monsieur Cuisine Smart (gradlew -PtoqueSmart=true) : le JIT d'Android 8.1 de sa tablette
         // compile mal certaines expressions Kotlin (portages Flav974 et Camybrith) ; le mode sûr le
         // contourne mais ralentit toute l'appli. Jamais dans l'APK du Connect.
