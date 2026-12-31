@@ -14,7 +14,7 @@ internal class AiAccess(private val a: MainActivity, val gap: AiSettings.Gap, va
     val message: String get() = AiClient.gapMessage(gap, provider)
     val action: String get() = if (gap == AiSettings.Gap.KEY) tr("Saisir la clé API") else tr("Assistant IA")
     fun open() {
-        if (gap == AiSettings.Gap.KEY) a.push(AiKeyScreen(a, provider)) else a.push(SettingsScreen(a, SettingsScreen.Family.AI))
+        if (gap == AiSettings.Gap.KEY && provider !== app.toque.core.ai.PersonalApi.provider) a.push(AiKeyScreen(a, provider)) else a.push(SettingsScreen(a, SettingsScreen.Family.AI))
     }
 
     companion object {

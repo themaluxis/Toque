@@ -37,7 +37,8 @@ internal class AiSettings(context: Context) {
     val endpoint: String get() = p.getString("personalBase", "").orEmpty()
     val alias: String get() = p.getString("personalAlias", "").orEmpty()
     fun configure(base: String, model: String): Boolean {
-        require(model.length in 1..160 && model.none(Char::isISOControl))
+        // La découverte des modèles précède le choix du premier alias.
+        require(model.length <= 160 && model.none(Char::isISOControl))
         val editor = p.edit()
         if (endpoint != base) editor.remove(keySlot(PersonalApi.provider))
         return editor.putString("personalBase", base).putString("personalAlias", model)

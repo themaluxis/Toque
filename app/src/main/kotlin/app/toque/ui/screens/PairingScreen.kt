@@ -110,16 +110,27 @@ class PairingScreen(a: MainActivity) : Screen(a) {
         // ---- à droite : comment faire, et les téléphones
         val right = Ui.vertical(c)
         val how = card()
-        how.addView(Ui.button(c, "Android ⇄ Safari / Web", Ui.Style.SECONDARY, height = 46, textSize = 16f) {
+        val android = stepRow(2, tr("Ouvrez l'application Toque Compagnon et scannez le QR code."))
+        val web = stepRow(2, tr("Scannez le QR code avec l’appareil photo et ouvrez le lien dans le navigateur."))
+        val download = getAppRow()
+        fun instructions() {
+            android.visibility = if (webMode) View.GONE else View.VISIBLE
+            download.visibility = android.visibility
+            web.visibility = if (webMode) View.VISIBLE else View.GONE
+        }
+        instructions()
+        how.addView(Ui.button(c, tr("Sur le téléphone") + " · Android ⇄ Web", Ui.Style.SECONDARY, height = 46, textSize = 16f) {
             webMode = !webMode
+            instructions()
             openCode()
             render()
         })
         how.addView(stepRow(1, tr("Connectez-le au Wi-Fi de la maison.")), Ui.lp(t = 12))
-        how.addView(stepRow(2, tr("Ouvrez l'application Toque Compagnon et scannez le QR code.")), Ui.lp(t = 12))
+        how.addView(android, Ui.lp(t = 12))
+        how.addView(web, Ui.lp(t = 12))
         how.addView(stepRow(3, tr("Il s'ajoute à la liste ci-dessous.")), Ui.lp(t = 12))
         how.addView(Ui.divider(c), Ui.lp(Ui.MATCH, maxOf(1, Ui.u(1)), t = 14))
-        how.addView(getAppRow(), Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+        how.addView(download, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
         right.addView(how, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         val phones = card()

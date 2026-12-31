@@ -1,4 +1,10 @@
 {
+  "Réglage importé à vérifier sur le Connect.": "Check the imported setting on the Connect.",
+  "Scannez le QR code avec l’appareil photo et ouvrez le lien dans le navigateur.": "Scan the QR code with the camera and open the link in your browser.",
+  "Cookomix est inaccessible. Vérifiez le Wi-Fi ou collez le texte.": "Cookomix is unreachable. Check Wi-Fi or paste the text.",
+  "Connexion sécurisée impossible. Vérifiez la date du robot et le certificat.": "Secure connection failed. Check the robot’s date and certificate.",
+  "Page reçue sans recette lisible. Collez le texte.": "Page received without a readable recipe. Paste the text.",
+  "Cookomix a répondu HTTP %d. Vérifiez le lien final ou collez le texte.": "Cookomix returned HTTP %d. Check the final link or paste the text.",
   "Avancer après pesée stable": "Advance after stable weighing",
   "Modifier": "Edit",
   "Remplacer": "Replace",

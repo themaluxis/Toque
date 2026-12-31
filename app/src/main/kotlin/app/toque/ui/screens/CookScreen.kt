@@ -587,6 +587,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             // Les programmes gardent leur nom en titre (c'est lui qu'on vérifie) et la phrase : leur seule ligne laisse la place.
             // Tapé sur un téléphone : il n'a pas été « importé », la carte dit d'où il vient.
             if (!reviewTitle) panelInfo = if (recipe.aiAssisted) tr("Réglage IA : vérifiez-le avant de lancer.")
+                else if (recipe.id.startsWith("perso-web-")) tr("Réglage importé à vérifier sur le Connect.")
                 else if (step.reviewAlone) tr("Réglage saisi sur le téléphone : vérifiez-le avant de lancer.")
                 else tr("Réglage importé : vérifiez-le avant de lancer.")
         }

@@ -414,7 +414,7 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         val api = app.toque.core.ai.PersonalApi
         val form = Ui.vertical(c)
         val url = field(s.endpoint, "https://raspberry.local:8317/v1")
-        val model = field(s.alias, "Modèle / alias")
+        val model = field(s.alias, tr("Modèle pour les recettes"))
         val token = field("", tr("Clé API %s", api.provider.label)).apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             isSaveEnabled = false
@@ -426,11 +426,11 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
             setTextColor(Ui.TEXT)
         }
         val dialog = android.app.Dialog(a)
-        fun save(): Boolean {
+        fun save(testing: Boolean = false): Boolean {
             val base = runCatching { api.base(url.text.toString(), http.isChecked) }.getOrNull()
             val alias = model.text.toString().trim()
             val key = token.text.toString().trim()
-            if (base == null || alias.length !in 1..160 || alias.any(Char::isISOControl) ||
+            if (base == null || alias.isEmpty() && !testing || alias.length > 160 || alias.any(Char::isISOControl) ||
                 ((base != s.endpoint || !s.hasKey(api.provider)) && key.isEmpty())) {
                 message.text = tr("Vérifiez l’adresse, le modèle et la clé.")
                 return false
@@ -452,7 +452,7 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
         form.addView(message)
         var task: app.toque.ai.AiClient.Task? = null
         form.addView(link(tr("Enregistrer et tester les modèles")) {
-            if (save()) {
+            if (save(testing = true)) {
                 task?.cancel()
                 message.text = "…"
                 task = app.toque.ai.AiClient.models(c) { result ->

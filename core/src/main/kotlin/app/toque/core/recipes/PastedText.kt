@@ -35,7 +35,7 @@ object PastedText {
             if (ing != null) {
                 mode = Mode.INGREDIENTS
                 val rest = ing.groupValues[1]
-                if (rest.isNotEmpty()) ingredients += rest.split(Regex(",\\s*(?=\\d|[½¼¾])")).map { it.trim() }.filter { it.isNotEmpty() }
+                if (rest.isNotEmpty()) ingredients += rest.split(Regex(",\\s+(?=\\d|[½¼¾])")).map { it.trim() }.filter { it.isNotEmpty() }
                 continue
             }
             val method = METHOD.find(l)

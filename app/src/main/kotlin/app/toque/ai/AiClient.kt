@@ -253,9 +253,10 @@ internal object AiClient {
     } catch (_: Exception) { "" }
 
     /** Le JSON rendu par [model] pour une recherche, une recette ou une liste à ranger, à faire relire par AiProtocol. */
-    private fun respond(task: Task, c: Context, pr: AiProvider, key: String, model: String,
+    internal fun respond(task: Task, c: Context, pr: AiProvider, key: String, model: String,
                         instructions: String, input: String, ask: AiProtocol.Ask): String {
         // Seule une recette se fait attendre plusieurs minutes.
+        if (pr === PersonalApi.provider && model.isBlank()) throw Fault(tr("Vérifiez l’adresse, le modèle et la clé."))
         val wait = if (ask == AiProtocol.Ask.RECIPE) RECIPE_WAIT_MS else SHORT_WAIT_MS
         if (pr === AiProviders.MISTRAL || pr === PersonalApi.provider) {
             // La même demande sous des formes de plus en plus tolérantes (AiProtocol.mistralVariants) : un refus
@@ -268,7 +269,7 @@ internal object AiClient {
                     val started = android.os.SystemClock.elapsedRealtime()
                     val raw = request(task, c, pr, key, "chat/completions", "application/json", body.size,
                         readTimeout = wait) { it.write(body) }
-                    if (n > 0) note(c, "${pr.id} chat/completions : $model accepté " +
+                    if (n > 0 && pr !== PersonalApi.provider) note(c, "${pr.id} chat/completions : $model accepté " +
                         (if (strict) "avec schéma imposé" else "en JSON libre") + (if (effort) "" else ", sans reasoning_effort"))
                     took(c, pr, "chat/completions", model, started, raw)
                     return AiProtocol.mistralChatText(raw)

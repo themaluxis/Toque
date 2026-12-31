@@ -30,17 +30,25 @@ internal class ImportScreen(a: MainActivity) : Screen(a) {
             preview.removeAllViews()
             info.text = "…"
             Thread {
-                val data = runCatching {
+                val result = runCatching {
                     val raw = if (text.startsWith("http", true)) {
                         val page = requireNotNull(Cookomix.normalize(text))
-                        requireNotNull(Cookomix.parse(fetch(a, page, false).toString(Charsets.UTF_8), page))
+                        Cookomix.parse(fetch(a, page, false).toString(Charsets.UTF_8), page)
+                            ?: throw MissingRecipe()
                     } else ConnectImport.paste(text)
                     ConnectImport.draft(raw) to raw.image
-                }.getOrNull()
+                }
                 a.runOnUiThread {
                     if (generation == job && a.current === this) {
-                        if (data == null) info.text = tr("Import impossible. Vérifiez le lien ou collez le texte.")
-                        else showDraft(data.first, data.second)
+                        result.fold({ (draft, image) -> showDraft(draft, image) }, { error ->
+                            info.text = when (error) {
+                                is SiteStatus -> tr("Cookomix a répondu HTTP %d. Vérifiez le lien final ou collez le texte.", error.code)
+                                is MissingRecipe -> tr("Page reçue sans recette lisible. Collez le texte.")
+                                is javax.net.ssl.SSLException -> tr("Connexion sécurisée impossible. Vérifiez la date du robot et le certificat.")
+                                is java.io.IOException -> tr("Cookomix est inaccessible. Vérifiez le Wi-Fi ou collez le texte.")
+                                else -> tr("Import impossible. Vérifiez le lien ou collez le texte.")
+                            }
+                        })
                     }
                 }
             }.start()
@@ -78,6 +86,9 @@ internal class ImportScreen(a: MainActivity) : Screen(a) {
         }
     }
 
+    private class SiteStatus(val code: Int) : Exception()
+    private class MissingRecipe : Exception()
+
     companion object {
         private fun validPhoto(url: String) = Regex("""https://(www\.)?cookomix\.com/wp-content/uploads/[a-zA-Z0-9_./%-]+""").matches(url)
 
@@ -87,10 +98,12 @@ internal class ImportScreen(a: MainActivity) : Screen(a) {
             try {
                 conn.sslSocketFactory = ExtraRoots.socketFactory(a)
                 conn.instanceFollowRedirects = false
+                conn.setRequestProperty("Accept", if (photo) "image/*" else "text/html")
                 conn.connectTimeout = 10000
                 conn.readTimeout = 15000
-                require(conn.responseCode == 200)
-                val limit = if (photo) 4_000_000 else 2_000_000
+                val code = conn.responseCode
+                if (code != 200) throw SiteStatus(code)
+                val limit = if (photo) 4_000_000 else 3 * 1024 * 1024
                 return conn.inputStream.use { stream ->
                     val out = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(8192)

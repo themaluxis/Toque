@@ -115,9 +115,15 @@ class Updater(private val context: Context) {
 
     @Suppress("DEPRECATION")
     private fun verify(file: File) {
-        val pi = context.packageManager.getPackageArchiveInfo(file.path, 0)
+        val pi = context.packageManager.getPackageArchiveInfo(file.path, android.content.pm.PackageManager.GET_SIGNATURES)
         if (pi == null) { file.delete(); throw Failure(tr("Le fichier téléchargé n'est pas une appli valide")) }
         if (pi.packageName != context.packageName) { file.delete(); throw Failure(tr("Le fichier téléchargé n'est pas Toque")) }
+        val installed = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNATURES)
+        if (pi.signatures.isNullOrEmpty() || pi.signatures?.toSet() != installed.signatures?.toSet() ||
+            pi.applicationInfo == null || (pi.applicationInfo!!.flags and ApplicationInfo.FLAG_VM_SAFE_MODE) != 0) {
+            file.delete()
+            throw Failure(tr("Le fichier téléchargé n'est pas une appli valide"))
+        }
         if (pi.versionCode <= installedCode) { file.delete(); throw Failure(tr("Cette version n'est pas plus récente que celle installée")) }
     }
 

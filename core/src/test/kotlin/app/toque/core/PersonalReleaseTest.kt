@@ -1,0 +1,16 @@
+package app.toque.core
+
+import app.toque.core.update.Releases
+import org.junit.Assert.*
+import org.junit.Test
+
+class PersonalReleaseTest {
+    @Test fun onlyPersonalConnect() {
+        val name = "Toque-personal-Connect-0.17.0.1.apk"
+        val json = """{"tag_name":"v0.17.0.1","assets":[{"name":"$name","browser_download_url":"https://github.com/themaluxis/Toque/releases/download/v0.17.0.1/$name"}]}"""
+        assertEquals(name, Releases.personal(json, false).apkName)
+        assertThrows(IllegalArgumentException::class.java) { Releases.personal(json, true) }
+        assertThrows(IllegalArgumentException::class.java) { Releases.personal(json.replace("themaluxis/Toque", Releases.REPO), false) }
+        assertThrows(IllegalArgumentException::class.java) { Releases.personal(json.replace("personal-Connect", "smart"), false) }
+    }
+}

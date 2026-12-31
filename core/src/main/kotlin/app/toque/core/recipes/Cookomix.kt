@@ -51,9 +51,9 @@ object Cookomix {
         )
     }
 
-    private fun blocks(html: String): List<Any?> =
+    private fun blocks(html: String): Sequence<Any?> =
         Regex("""<script[^>]*application/ld\+json[^>]*>(.*?)</script>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
-            .findAll(html).mapNotNull { m -> try { Json.parse(m.groupValues[1].trim()) } catch (_: Exception) { null } }.toList()
+            .findAll(html).mapNotNull { m -> try { Json.parse(m.groupValues[1].trim()) } catch (_: Exception) { null } }
 
     @Suppress("UNCHECKED_CAST")
     private fun findRecipe(node: Any?): Map<String, Any?>? = when (node) {
