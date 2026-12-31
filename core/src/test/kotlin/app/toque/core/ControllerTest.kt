@@ -23,6 +23,7 @@ import app.toque.core.protocol.Operation
 import app.toque.core.protocol.SmartCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -514,9 +515,91 @@ class ControllerTest {
         assertEquals(JobState.ABORTED.name, b.snap.jobState)
     }
 
+    /** Vapeur dont l'eau est déjà confirmée : le bol simulé est vide. */
+    private fun wetSteam(ms: Long, preheat: Boolean = false) = Programs.steam(ms, preheat).copy(steamWaterConfirmed = true)
+
+    private fun waterBench(grams: Int): Bench {
+        val b = Bench()
+        b.board.contentWeightG = grams
+        b.step(12_000)
+        assertEquals(grams, b.snap.weightG)
+        return b
+    }
+
+    private fun asksForWater(b: Bench, spec: JobSpec = Programs.steam(60_000)): Boolean {
+        val v = b.c.startJob(spec)
+        if (v.ok) return false
+        assertEquals(listOf(SafetyPolicy.STEAM_WATER), v.violations.map { it.code })
+        assertFalse(b.c.busy)
+        return true
+    }
+
+    @Test fun steamBelowThreeHundredGramsAsksToCheckTheWater() {
+        assertTrue(asksForWater(waterBench(299)))
+        assertFalse(asksForWater(waterBench(300)))
+        assertFalse(asksForWater(waterBench(301), Programs.steam(60_000, preheat = true)))
+        // Seule la vapeur est concernée.
+        assertFalse(asksForWater(waterBench(0), Programs.manual(1, 13, Direction.CLOCKWISE, 60_000)))
+    }
+
+    @Test fun steamAsksAgainAfterATareOnTheFilledBowl() {
+        val b = waterBench(1_000)
+        b.c.tare()
+        b.step(500)
+        assertEquals(0, b.snap.weightG)
+        assertTrue(asksForWater(b))
+    }
+
+    @Test fun steamAsksWhenTheScaleGivesNoValidWeight() {
+        val b = waterBench(1_000)
+        for (state in listOf(0x04, 0x00)) {
+            b.board.scaleFlags = state
+            b.step(300)
+            assertNotEquals("normal", b.snap.scaleState)
+            assertTrue(asksForWater(b))
+        }
+        // Lame à peine arrêtée : le poids ne vaut encore rien.
+        b.board.scaleFlags = 0x02
+        b.step(300)
+        assertTrue(b.c.startJob(Programs.manual(2, 0, Direction.CLOCKWISE, 2_000)).ok)
+        while (b.snap.state != JobState.FINISHED) b.step()
+        assertTrue(b.snap.bladeMoving)
+        assertTrue(asksForWater(b))
+        b.step(3_000)
+        assertFalse(asksForWater(b))
+    }
+
+    /** Sans mesure récente, la vapeur est refusée : confirmer l'eau n'y change rien. */
+    @Test fun lostTelemetryStillBlocksAConfirmedSteam() {
+        val b = waterBench(0)
+        b.clock.now += 801
+        for (spec in listOf(Programs.steam(60_000), wetSteam(60_000)))
+            assertEquals(listOf("stale"), b.c.startJob(spec).violations.map { it.code })
+    }
+
+    @Test fun theWaterConfirmationCoversOneStartAndOtherChecksStillApply() {
+        val b = waterBench(0)
+        assertTrue(asksForWater(b))
+        // Couvercle ouvert pendant la question : le départ confirmé est refusé pour le couvercle.
+        b.board.lidOpen = true
+        b.step(300)
+        assertTrue(b.c.startJob(wetSteam(60_000)).has("lid"))
+        b.board.lidOpen = false
+        b.step(300)
+        assertTrue(b.c.startJob(wetSteam(60_000)).ok)
+        b.step(1_000)
+        b.c.stop()
+        b.step(3_000)
+        // Le départ suivant repose la question, même après un autre programme.
+        assertTrue(asksForWater(b))
+        assertTrue(b.c.startJob(Programs.manual(1, 0, Direction.CLOCKWISE, 1_000)).ok)
+        b.step(6_000)
+        assertTrue(asksForWater(b))
+    }
+
     @Test fun steamDoesNotSpinTheBlade() {
         val b = Bench().ready()
-        assertTrue(b.c.startJob(Programs.steam(60_000)).ok)
+        assertTrue(b.c.startJob(wetSteam(60_000)).ok)
         b.step(10_000)
         val steam = b.tx.filter { it[1] == Operation.STEAM.wire }
         assertTrue(steam.isNotEmpty())
@@ -730,7 +813,7 @@ class ControllerTest {
     private fun preheatBench(steamMs: Long, startC: Int = 30): Bench {
         val b = Bench().ready()
         b.board.measuredC = startC
-        val spec = Programs.steam(steamMs, preheat = true)
+        val spec = wetSteam(steamMs, preheat = true)
         assertTrue(SafetyPolicy.checkJob(spec, null).toString(), SafetyPolicy.checkJob(spec, null).isEmpty())
         val v = b.c.startJob(spec)
         assertTrue(v.message, v.ok)
@@ -789,7 +872,7 @@ class ControllerTest {
         val idle = Bench().ready()
         assertTrue(idle.c.skipPreheat().has("idle"))
         // Vapeur sans préchauffage : rien à passer.
-        assertTrue(idle.c.startJob(Programs.steam(60_000)).ok)
+        assertTrue(idle.c.startJob(wetSteam(60_000)).ok)
         idle.step(2_000)
         assertTrue(idle.c.skipPreheat().has("no_preheat"))
 
@@ -857,7 +940,7 @@ class ControllerTest {
         val b = Bench().ready()
         b.board.measuredC = 100
         b.step(500)
-        assertTrue(b.c.startJob(Programs.steam(60_000, preheat = true)).ok)
+        assertTrue(b.c.startJob(wetSteam(60_000, preheat = true)).ok)
         // Le préchauffage commence pendant un tick : la réponse à cette trame n'est pas livrée.
         var n = 0
         while (n++ < 100) {
@@ -899,7 +982,7 @@ class ControllerTest {
 
         val b = Bench().ready()
         b.board.measuredC = 30
-        assertTrue(b.c.startJob(plain).ok)
+        assertTrue(b.c.startJob(plain.copy(steamWaterConfirmed = true)).ok)
         b.step(3_000)
         assertFalse(b.snap.preheating)
         assertEquals(1, b.snap.phaseCount)
@@ -922,7 +1005,7 @@ class ControllerTest {
             assertEquals(JobState.FINISHED.name, b.snap.jobState)
             return b.raw.map { it.toList() }
         }
-        assertEquals(frames(Programs.steam(60_000)), frames(pre))
+        assertEquals(frames(wetSteam(60_000)), frames(pre.copy(steamWaterConfirmed = true)))
     }
 
     /** La pesée ne vaut qu'une fois la lame arrêtée, même si le bit moteur tombe dès le STOP. */

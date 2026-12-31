@@ -3,6 +3,7 @@ package app.toque
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Looper
+import android.view.View
 import app.toque.core.protocol.Direction
 import app.toque.core.machine.Accessory
 import app.toque.core.machine.JobState
@@ -119,6 +120,34 @@ class GuidedRecipeProgramTest {
         idle(3)
         pass(3_000)
         assertEquals(1, app.prefs.guidedStep)
+    }
+
+    private fun button(text: String): View {
+        val found = ArrayList<View>()
+        activity.window.decorView.findViewsWithText(found, text, View.FIND_VIEWS_WITH_TEXT)
+        var v = found.last()
+        while (!v.hasOnClickListeners()) v = v.parent as View
+        return v
+    }
+
+    /** Vapeur d'une recette, bol vide : rien ne part sans confirmation sur le robot, et elle ne sert qu'une fois. */
+    @Test fun steamingInARecipeAsksToCheckTheWater() {
+        val cook = start(pain.copy(steps = listOf(Step("Cuire à la vapeur.", StepMachine(StepProgram.STEAM, 600)), Step("Servir."))))
+        fun ask() {
+            assertTrue(cook.onKnobPress())
+            waitFor("question posée") { activity.overlayShown }
+            assertFalse(app.machine.snapshot.busy)
+        }
+        ask()
+        button("Annuler").performClick()
+        repeat(20) { idle() }
+        assertFalse(app.machine.snapshot.busy)
+        ask()
+        button("J'ai vérifié l'eau, lancer").performClick()
+        waitFor("vapeur en cours") { app.machine.snapshot.state == JobState.RUNNING && app.machine.snapshot.jobKind == "STEAM" }
+        app.machine.stop()
+        waitFor("vapeur arrêtée") { app.machine.snapshot.state == JobState.ABORTED }
+        ask()
     }
 
     /** Lame puis fouet : pas réunissables, la seconde étape part seule un instant après la fin de la première. */

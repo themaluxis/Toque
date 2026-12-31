@@ -97,6 +97,8 @@ class SimBoard(private val clock: Clock) {
     @Volatile var motorBitDropsOnStop = false
     /** Température mesurée imposée (°C, essais : préchauffage de la vapeur) ; null : celle de la simulation. */
     @Volatile var measuredC: Int? = null
+    /** Octet d'état de la balance (2 : normale ; autre : surcharge ou indisponible). */
+    @Volatile var scaleFlags = 0x02
 
     private val rpmForLevel = intArrayOf(0, 300, 800, 1200, 2400, 4800, 7800, 10800, 13800, 16800, 19500)
 
@@ -150,7 +152,7 @@ class SimBoard(private val clock: Clock) {
             motor -> 3
             else -> 0
         }
-        val weight = (rawWeight - tareOffset).toInt()
+        val weight = Math.round(rawWeight - tareOffset).toInt()
         var status = mode
         if (kotlin.math.abs(rawWeight - contentWeightG) < 2) status = status or 0x04
         if (clockwise) status = status or 0x08
@@ -165,7 +167,7 @@ class SimBoard(private val clock: Clock) {
         r[11] = tempLevel.toByte(); putWord(r, 12, Mcc.celsiusForLevel(tempLevel)); putWord(r, 14, measuredC ?: temp.toInt())
         r[16] = (weight shr 24).toByte(); r[17] = (weight shr 16).toByte(); r[18] = (weight shr 8).toByte(); r[19] = weight.toByte()
         putWord(r, 20, 5016)
-        r[22] = 0x02; r[23] = 0; r[24] = 0
+        r[22] = scaleFlags.toByte(); r[23] = 0; r[24] = 0
         r[25] = Mcc.checksum(r, 25).toByte(); r[26] = 0xAA.toByte()
         return r
     }

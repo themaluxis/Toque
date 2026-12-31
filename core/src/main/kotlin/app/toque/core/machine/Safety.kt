@@ -124,6 +124,11 @@ data class JobSpec(
      * qui peut durer [Limits.MAX_MS_FERMENT]. Gardé par [SafetyPolicy.checkJob], réglages en cours compris.
      */
     val ferment: Boolean = false,
+    /**
+     * Vapeur : la personne a vérifié l'eau sur l'écran du robot malgré la balance ([SafetyPolicy.STEAM_WATER]).
+     * Vaut pour ce seul départ ; jamais posé par une commande de téléphone.
+     */
+    val steamWaterConfirmed: Boolean = false,
 ) {
     /** Programme à étapes de l'appli d'origine du Smart : chaque phase est une trame capturée. */
     val capturedSteps: Boolean get() = phases.size > 1 && phases.all { it.setting.program != null }
@@ -175,6 +180,11 @@ object Limits {
      * machine (90, 95, 100 °C… ; 0 sous 37 °C, voir #100) : 95 °C est le dernier palier sûr avant 100.
      */
     const val STEAM_PREHEAT_C = 95
+    /**
+     * Vapeur : sous ce poids net, l'eau est à vérifier avant le départ. Ce n'est pas la quantité à verser
+     * (1 litre d'après la notice), et la balance ne sait pas si ce qu'elle pèse est de l'eau.
+     */
+    const val MIN_STEAM_G = 300
 }
 
 /**
@@ -354,6 +364,17 @@ object SafetyPolicy {
     }
 
     const val HOT_BLEND = "hot_blend"
+
+    /** Vapeur demandée avec trop peu de poids dans le bol, ou un poids que la balance ne donne pas. */
+    const val STEAM_WATER = "steam_water"
+
+    /** Eau à vérifier avant une vapeur : [weightG] est le poids net mesuré, null s'il ne vaut rien. */
+    fun checkSteamWater(spec: JobSpec, weightG: Int?): Violation? = when {
+        spec.kind != JobKind.STEAM || spec.steamWaterConfirmed -> null
+        weightG == null -> Violation(STEAM_WATER, tr("La balance ne donne pas de poids fiable : vérifiez l'eau avant la vapeur"))
+        weightG < Limits.MIN_STEAM_G -> Violation(STEAM_WATER, tr("La balance indique %d g : vérifiez l'eau avant la vapeur", weightG))
+        else -> null
+    }
 
     /** Programmes du Smart autorisés au-delà de 99 min (voir [maxDurationMs]). */
     private val LONG_PROGRAMS = setOf(

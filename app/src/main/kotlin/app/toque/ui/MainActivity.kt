@@ -997,7 +997,7 @@ class MainActivity : Activity() {
         return card
     }
 
-    /** Question « Contenu chaud » ouverte et l'écran qui a demandé le programme : elle se ferme quand il est quitté. */
+    /** Question « Contenu chaud » ou « Eau pour la vapeur » ouverte et l'écran qui a demandé le programme : elle se ferme quand il est quitté. */
     private var hotQuestion: Pair<Screen, View>? = null
 
     private fun closeOrphanHotQuestion() {
@@ -1009,7 +1009,8 @@ class MainActivity : Activity() {
 
     /**
      * Démarre un programme ; si le contenu est chaud, demande d'abord la confirmation
-     * de mixage (comme l'appli d'origine, mais avant tout mouvement).
+     * de mixage (comme l'appli d'origine, mais avant tout mouvement). De même pour une vapeur dont
+     * la balance ne montre pas l'eau : la confirmation ne vaut que pour ce départ, revérifié en entier.
      */
     fun startJob(requested: JobSpec, onHotConfirmed: () -> Unit = {}, onHotAsked: () -> Unit = {}, done: (Verdict) -> Unit = {}) {
         // Vapeur (écran Programmes, étapes de recette) : préchauffage d'abord, si le réglage le demande.
@@ -1035,6 +1036,16 @@ class MainActivity : Activity() {
                     machine.start(spec.copy(hotBlendConfirmed = true)) { v2 -> refusal(v2); done(v2) }
                 }
                 hotQuestion = asker to card
+            } else if (!v.ok && v.has(SafetyPolicy.STEAM_WATER) && v.violations.size == 1) {
+                if (asker == null || !isOnStack(asker)) return@start
+                hotQuestion = asker to confirm(
+                    tr("Eau pour la vapeur"),
+                    v.message + ".\n\n" + tr("Mettez 1 litre d'eau dans le bol. La balance pèse tout ce qui est posé, pas seulement l'eau ; " +
+                        "sans eau, le bol chauffe à vide."),
+                    tr("J'ai vérifié l'eau, lancer"),
+                ) {
+                    machine.start(spec.copy(steamWaterConfirmed = true)) { v2 -> refusal(v2); done(v2) }
+                }
             } else {
                 refusal(v)
                 done(v)

@@ -77,7 +77,7 @@ object StepSettings {
 
     /** Le rappel de l'éditeur du robot sous un programme (vide : aucun). */
     fun hint(p: StepProgram): String = when (p) {
-        StepProgram.STEAM -> tr("Mettez au moins 500 g d'eau dans le bol. 120 °C, la lame reste immobile.")
+        StepProgram.STEAM -> tr("Mettez 1 litre d'eau dans le bol. 120 °C, la lame reste immobile.")
         StepProgram.TOAST -> tr("Dorer oignons, lardons, viandes à 130 °C, avec un brassage doux en sens inverse.")
         StepProgram.KNEAD -> tr("Pâtes à pain, pizza, brioche. Alterne sens inverse et normal à vitesse 4.")
         StepProgram.MIXER, StepProgram.SMOOTHIE, StepProgram.SOUS_VIDE, StepProgram.SLOW_COOK, StepProgram.FERMENT ->

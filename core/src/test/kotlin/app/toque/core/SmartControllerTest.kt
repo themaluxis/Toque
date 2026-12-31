@@ -241,7 +241,7 @@ class SmartControllerTest {
     }
 
     @Test fun steamIsSentLikeTheOriginalApp() {
-        val (_, active) = run(Programs.steam(60_000), 3_000)
+        val (_, active) = run(Programs.steam(60_000).copy(steamWaterConfirmed = true), 3_000)
         val c = active.first()
         assertTrue(active.all { it.seq == c.seq })
         assertEquals(listOf(Smart.FN_STEAM, 2, 0, Smart.LEVEL_120C), listOf(c.function, c.speedHalfSteps, if (c.reverse) 1 else 0, c.temperatureLevel))

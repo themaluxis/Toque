@@ -530,6 +530,9 @@ class MachineController(
             val min = ((Limits.KNEAD_COOLDOWN_MS - (now - kneadEnd) + 59_999) / 60_000).toInt()
             v += Violation(KNEAD_COOLDOWN, tr("Attendez encore %d min avant le prochain pétrissage, pour que l'appareil puisse refroidir.", min))
         }
+        // En dernier : la question n'est posée que si tout le reste permet le départ (mesure récente comprise).
+        if (v.isEmpty()) SafetyPolicy.checkSteamWater(spec,
+            latest?.takeIf { it.androidScaleState == "normal" && !bladeMoving }?.weight)?.let { v += it }
         if (v.isNotEmpty()) return Verdict.refuse(v)
         job = ActiveJob(spec, now)
         return Verdict.OK

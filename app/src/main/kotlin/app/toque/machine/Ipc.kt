@@ -72,6 +72,7 @@ object Ipc {
         b.putBoolean("hot", j.hotBlendConfirmed)
         b.putBoolean("cooldown", j.cooldown)
         b.putBoolean("ferment", j.ferment)
+        b.putBoolean("steamWater", j.steamWaterConfirmed)
         b.putIntArray("ops", j.phases.map { it.setting.operation.wire }.toIntArray())
         b.putIntArray("speeds", j.phases.map { it.setting.speed }.toIntArray())
         b.putIntArray("temps", j.phases.map { it.setting.temperatureLevel }.toIntArray())
@@ -135,6 +136,7 @@ object Ipc {
             hotBlendConfirmed = b.getBoolean("hot"),
             cooldown = b.getBoolean("cooldown"),
             ferment = b.getBoolean("ferment"),
+            steamWaterConfirmed = b.getBoolean("steamWater"),
         )
     }
 

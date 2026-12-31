@@ -334,7 +334,7 @@
   "Maintenir pour Turbo": "Turbo (przytrzymaj)",
   "Mes recettes": "Moje przepisy",
   "Mesure…": "Pomiar…",
-  "Mettez au moins 500 g d'eau dans le bol. 120 °C, la lame reste immobile.": "Wlej do naczynia co najmniej 500 g wody. 120 °C, nóż pozostaje nieruchomy.",
+  "Mettez 1 litre d'eau dans le bol. 120 °C, la lame reste immobile.": "Wlej do naczynia 1 litr wody. 120 °C, nóż pozostaje nieruchomy.",
   "Mettre à l'heure": "Ustaw godzinę",
   "Mijoter": "Duś",
   "Mise à jour vers la version %s": "Aktualizacja do wersji %s",
@@ -1472,5 +1472,10 @@
   "Déjà dans la liste": "Już na liście",
   "Ajouter": "Dodaj",
   "Par auteur": "Według autora",
-  "Auteurs": "Autorzy"
+  "Auteurs": "Autorzy",
+  "La balance ne donne pas de poids fiable : vérifiez l'eau avant la vapeur": "Waga nie podaje wiarygodnego wyniku: sprawdź wodę przed gotowaniem na parze",
+  "La balance indique %d g : vérifiez l'eau avant la vapeur": "Waga pokazuje %d g: sprawdź wodę przed gotowaniem na parze",
+  "Eau pour la vapeur": "Woda do gotowania na parze",
+  "Mettez 1 litre d'eau dans le bol. La balance pèse tout ce qui est posé, pas seulement l'eau ; sans eau, le bol chauffe à vide.": "Wlej do naczynia 1 litr wody. Waga mierzy wszystko, co na niej leży, nie tylko wodę; bez wody naczynie grzeje się na sucho.",
+  "J'ai vérifié l'eau, lancer": "Woda sprawdzona, uruchom"
 }

@@ -334,7 +334,7 @@
   "Maintenir pour Turbo": "Hold for Turbo",
   "Mes recettes": "My recipes",
   "Mesure…": "Measuring…",
-  "Mettez au moins 500 g d'eau dans le bol. 120 °C, la lame reste immobile.": "Put at least 500 g of water in the bowl. 120 °C, the blade stays still.",
+  "Mettez 1 litre d'eau dans le bol. 120 °C, la lame reste immobile.": "Put 1 litre of water in the bowl. 120 °C, the blade stays still.",
   "Mettre à l'heure": "Set the time",
   "Mijoter": "Simmer",
   "Mise à jour vers la version %s": "Updating to version %s",
@@ -1472,5 +1472,10 @@
   "Déjà dans la liste": "Already on the list",
   "Ajouter": "Add",
   "Par auteur": "By author",
-  "Auteurs": "Authors"
+  "Auteurs": "Authors",
+  "La balance ne donne pas de poids fiable : vérifiez l'eau avant la vapeur": "The scale gives no reliable weight: check the water before steaming",
+  "La balance indique %d g : vérifiez l'eau avant la vapeur": "The scale shows %d g: check the water before steaming",
+  "Eau pour la vapeur": "Water for steaming",
+  "Mettez 1 litre d'eau dans le bol. La balance pèse tout ce qui est posé, pas seulement l'eau ; sans eau, le bol chauffe à vide.": "Put 1 litre of water in the bowl. The scale weighs everything on it, not just water; without water, the bowl heats empty.",
+  "J'ai vérifié l'eau, lancer": "I checked the water, start"
 }
