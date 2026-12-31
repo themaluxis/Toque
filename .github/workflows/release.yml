@@ -2,6 +2,7 @@ name: Personal Connect
 on:
   push:
     branches: [personal]
+    tags: ['v*.*.*.*']
   pull_request:
     branches: [personal]
   workflow_dispatch:
@@ -9,6 +10,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,3 +23,50 @@ jobs:
         with:
           name: Toque-personal-Connect-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+  publish-connect:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'themaluxis/Toque'
+    runs-on: ubuntu-latest
+    concurrency: ota-personal-connect
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier le tag personnel et le numéro précédent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/personal
+          previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
+          code=26
+          if [[ -n $previous ]]; then
+            [[ $previous =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ $previous != "$GITHUB_REF_NAME" ]]
+            printf '%s\n' "$previous" "$GITHUB_REF_NAME" | sort -VC
+            code=$(git show "refs/tags/$previous:app/build.gradle.kts" | sed -nE 's/^ +versionCode = ([0-9]+)$/\1/p')
+          fi
+          [[ $code =~ ^[0-9]+$ ]]
+          echo "PREVIOUS_CODE=$code" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Tester le canal et compiler pour le Connect
+        run: bash gradlew --no-daemon :core:test --tests '*.PersonalReleaseTest' --tests '*.UpdateTest' :app:assembleRelease -PtoqueSmart=false
+      - name: Vérifier le paquet Android, la variante et la signature
+        run: |
+          apk="Toque-personal-Connect-${GITHUB_REF_NAME#v}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          bash tools/check-personal-apk.sh "$apk" "$GITHUB_REF_NAME" "$PREVIOUS_CODE"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+      - name: Publier la mise à jour OTA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$APK" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Toque personnel · Connect ${GITHUB_REF_NAME#v}" --notes-from-tag

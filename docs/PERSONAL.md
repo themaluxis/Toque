@@ -1,6 +1,12 @@
 # Toque personnel pour Monsieur Cuisine Connect
 
-Cette branche cible le Connect sous Android 6. Le paquet de développement conserve `app.toque`, le code 26, la version 0.17.0 et la clé publique du projet. Il peut remplacer une installation existante. Faire une sauvegarde et décider de la stratégie de signature avant tout essai sur le robot.
+Cette branche cible le Monsieur Cuisine Connect sous Android 6. La première version OTA est `0.17.0.1` (code Android 27). Elle conserve le paquet `app.toque` et la clé publique du projet pour être installable par-dessus la version personnelle de test. Sauvegarder ses données avant la première installation.
+
+## Installer et mettre à jour le Connect
+
+- Si **Personal · Connect** apparaît dans **Réglages → Mises à jour**, choisir **Rechercher une mise à jour** puis confirmer **Installer** lorsque le robot est au repos. Toque télécharge l’APK, l’installe et redémarre. Vérifier ensuite la version affichée.
+- Si l’appli installée suit encore Toque officiel, [télécharger le premier APK personnel depuis GitHub](https://github.com/themaluxis/Toque/releases/latest) et l’installer une fois sur le Connect selon la procédure habituelle. Le canal personnel sera ensuite accessible depuis Toque. Vérifier la compatibilité du numéro de version et de la signature avant de remplacer une installation. Ne pas désinstaller l’appli pour résoudre un conflit de signature sans avoir sauvegardé les données.
+- Utiliser uniquement le fichier `Toque-personal-Connect-…apk` de la publication. Cette variante est incompatible avec le Smart.
 
 ## Essayer un import Cookomix
 
@@ -95,11 +101,19 @@ Si `personal` a avancé indépendamment, reprendre la fusion et les contrôles. 
 
 ## Diffusion et retour arrière
 
-Le workflow de `personal` teste le Connect et dépose un APK de débogage en artefact. La branche principale officielle contient encore un workflow de publication. Vérifier les réglages Actions du fork avant toute mise à jour du miroir. Garder `upstream` comme référence directe.
+Les poussées sur `personal` et les demandes de fusion vers cette branche déclenchent les tests et la compilation de débogage. Le canal installable vise la [dernière publication de themaluxis/Toque](https://github.com/themaluxis/Toque/releases/latest). La version officielle affichée est informative. La branche principale contient encore le workflow de publication officiel. Conserver `upstream` comme référence directe et vérifier les réglages Actions avant de mettre à jour le miroir.
 
-La vérification officielle est informative. Le canal installable vise la dernière publication de `themaluxis/Toque`. Exemple de convention future pour un tag `v0.17.0.1` avec une unique pièce jointe APK Connect nommée `Toque-personal-Connect-0.17.0.1.apk`. Sans publication correspondante, la vérification peut afficher une erreur. La vérification du paquet, de la signature, de la variante et du code de version ne garantit pas la provenance avec une clé partagée publiquement.
+Pour diffuser une nouvelle version, augmenter `versionName` à quatre nombres et `versionCode` dans `app/build.gradle.kts`, valider les tests de la branche et pousser le commit sur `personal`. Le quatrième nombre correspond à la révision personnelle. Une fois la diffusion décidée, créer et pousser un tag annoté correspondant exactement à la version. Exemple pour la révision suivante, après avoir augmenté le code à 28 et la version à 0.17.0.2.
 
-Avant une diffusion décidée séparément, choisir entre remplacement et coexistence, sauvegarder les recettes et les données, tester la restauration, fixer l'identifiant et la clé, augmenter `versionCode` et `versionName`, puis contrôler la construction de publication et sa signature. Prévoir une reconstruction du dernier tag validé avec un code supérieur et la même clé pour le retour arrière. Une désinstallation peut effacer les données privées et les clés.
+```bash
+git switch personal
+git tag -a v0.17.0.2 -m "Résumé des changements à afficher sur le robot"
+git push origin refs/tags/v0.17.0.2
+```
+
+Le job `publish-connect` vérifie le tag et son appartenance à la branche, exécute les tests de mise à jour, compile la variante de publication et contrôle le paquet Android, le certificat, les numéros et la variante Connect. Il crée ensuite une publication stable avec un seul APK et le texte du tag. Les premiers 280 caractères sur quatre lignes au maximum sont affichés par Toque.
+
+La clé est distribuée publiquement par le projet. Sa présence ne garantit pas la provenance. Utiliser uniquement le dépôt de confiance. Pour revenir à un code connu, reconstruire le dernier état validé avec des numéros supérieurs et la même clé, puis le publier comme une nouvelle révision.
 
 Relever sur le même Connect avec le même catalogue le temps de démarrage à froid, la latence de recherche, les saccades, la mémoire et le délai d'import. Conserver les conditions Wi-Fi, répéter les mesures et comparer les médianes avant de conclure à un gain.
 
