@@ -450,10 +450,10 @@ object AiProtocol {
         mistralChatRequest(model, instructions, input, if (recipe) Ask.RECIPE else Ask.SEARCH, strict, withEffort)
 
     fun mistralChatRequest(model: String, instructions: String, input: String, ask: Ask, strict: Boolean,
-                           withEffort: Boolean = true): String {
+                           withEffort: Boolean = true, schemaInText: Boolean = !strict): String {
         val schema = schemaOf(ask)
         val effort = if (withEffort) mistralEffort(model) else null
-        val system = if (strict) instructions else instructions +
+        val system = if (!schemaInText) instructions else instructions +
             "\nAnswer with one JSON object only, without any other text. It must match this JSON schema exactly:\n" + Json.write(schema)
         val body = linkedMapOf<String, Any?>(
             "model" to model,
@@ -470,6 +470,17 @@ object AiProtocol {
         )
         if (effort != null) body["reasoning_effort"] = effort
         return Json.write(body)
+    }
+
+    /**
+     * L'objet JSON d'une réponse d'un serveur personnel : un agent l'entoure parfois d'une phrase ou de ```.
+     * Rien n'est réparé, la relecture ([parseRecipe], [parseSearch], [parseTidy]) reste aussi stricte.
+     */
+    fun jsonObject(text: String): String {
+        val from = text.indexOf('{')
+        val to = text.lastIndexOf('}')
+        require(from >= 0 && to > from)
+        return text.substring(from, to + 1)
     }
 
     /** Le texte de la réponse de Mistral : une chaîne, ou une liste de morceaux dont seuls les « text » comptent. */

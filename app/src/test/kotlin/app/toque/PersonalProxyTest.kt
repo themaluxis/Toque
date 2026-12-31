@@ -36,6 +36,9 @@ class PersonalProxyTest {
                 if (request.header("authorization") != "Bearer sample" ||
                     (Json.parse(request.bodyText) as Map<*, *>)["model"] != "kitchen")
                     return HttpResponse.text(403, "")
+                // Un agent ignore response_format : le schéma doit aussi être dans la consigne.
+                val system = (((Json.parse(request.bodyText) as Map<*, *>)["messages"] as List<*>)[0] as Map<*, *>)["content"] as String
+                assertTrue("additionalProperties" in system)
                 seen.add(request.path)
                 return replies.poll() ?: HttpResponse.text(500, "")
             }
@@ -50,7 +53,7 @@ class PersonalProxyTest {
             }
             answer("""{"query":"riz","ingredients":[],"exclude":[],"diet":"any","servings":0,"maxMinutes":0}""")
             assertEquals("riz", AiProtocol.parseSearch(ask(Ask.SEARCH)).query)
-            answer("""{"items":[],"groups":[]}""")
+            answer("""Voici : {"items":[],"groups":[]} Voilà.""")
             assertTrue(AiProtocol.parseTidy(ask(Ask.TIDY), 1).groups.isEmpty())
             answer("""{"title":"Test","ingredients":[{"qty":"1","name":"riz","unit":"g"}],"servings":1,"totalMinutes":1,"language":"fr","difficulty":1,"steps":[{"text":"Peser","machine":null,"weigh":null}]}""")
             assertEquals("Test", AiProtocol.parseRecipe(ask(Ask.RECIPE)).title)

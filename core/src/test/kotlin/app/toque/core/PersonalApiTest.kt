@@ -1,5 +1,6 @@
 package app.toque.core
 
+import app.toque.core.ai.AiProtocol
 import app.toque.core.ai.PersonalApi
 import org.junit.Assert.*
 import org.junit.Test
@@ -14,5 +15,9 @@ class PersonalApiTest {
     }
     @Test fun aliases() {
         assertEquals(listOf("agent"), PersonalApi.models("""{"data":[{"id":"agent"},{"id":"agent"}]}"""))
+    }
+    @Test fun objectAmongText() {
+        assertEquals("""{"a":{"b":1}}""", AiProtocol.jsonObject("Voici :\n```json\n{\"a\":{\"b\":1}}\n```\nBon appétit"))
+        assertThrows(Exception::class.java) { AiProtocol.jsonObject("Je ne peux pas.") }
     }
 }

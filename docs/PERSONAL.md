@@ -33,7 +33,7 @@ Cuire 5 min/Varoma/vitesse 1
 Servir
 ```
 
-Comparer chaque proposition avec l'original. Dans cet exemple, la première ligne propose une pesée, la deuxième un réglage à vérifier, et les deux dernières restent manuelles. Les expressions composées, vitesses fractionnaires, modes ambigus ou réglages incompatibles restent en texte. Aucune conversion automatique de Varoma, turbo ou cuillère. Vérifier aussi les portions, les quantités, le remplissage et l'accessoire. Les sections d'étapes sont aplaties et le texte collé peut nécessiter une correction des ingrédients.
+Comparer chaque proposition avec l'original. Dans cet exemple, la première ligne propose une pesée, la deuxième un réglage à vérifier, et les deux dernières restent manuelles. « Vitesse cuillère » devient vitesse 1 en sens inverse, « vitesse pétrin » le programme Pétrir. « Varoma » devient le programme Vapeur seulement si une étape précédente pose le Varoma sur le bol et si au moins 500 g d'eau, de bouillon, de vin ou de bière y ont été pesés. Sinon l'étape reste manuelle, car la lame immobile laisserait brûler le contenu. Les expressions composées, vitesses fractionnaires, modes ambigus ou réglages incompatibles restent en texte. Aucune conversion automatique de turbo. Pas de pesée proposée pour un ingrédient mis dans un saladier, une casserole ou le Varoma. Vérifier aussi les portions, les quantités, le remplissage et l'accessoire. Les sections d'étapes sont aplaties et le texte collé peut nécessiter une correction des ingrédients.
 
 **Modifier** ouvre l'éditeur de Toque. Seul **Enregistrer** écrit la recette. Le lien figure dans les notes. Si le lien est déjà connu, choisir de conserver, de créer une copie ou de remplacer la recette. Pour du texte collé, la détection utilise le titre et les étapes. La photo cochée est récupérée après la sauvegarde. Tester une annulation, un doublon et une réouverture hors ligne. Un lien Yummix direct ou une page privée ne sont pas pris en charge.
 
@@ -42,6 +42,7 @@ Comparer chaque proposition avec l'original. Dans cet exemple, la première lign
 1. Dans les réglages de l'assistant IA, activer **Traitement cloud**, qui autorise les requêtes réseau. Ouvrir **CLIProxyAPI · API personnelle**. Le Raspberry doit déjà proposer une API compatible Chat Completions.
 2. Saisir l'adresse de base avec son port et son éventuel chemin. Le suffixe `/v1` est normalisé. Ne pas ajouter `/chat/completions`. Préférer HTTPS avec un certificat reconnu par Android 6. L'option HTTP local se limite aux IPv4 privées et aux noms en `.local`. Le jeton y circule en clair. Vérifier que le robot résout effectivement le nom.
 3. Saisir le jeton seul, puis **Enregistrer et tester les modèles**. Choisir un alias retourné par `GET /v1/models` et enregistrer. Si la liste est indisponible, saisir l'alias manuellement. Le test enregistre la destination et sélectionne ce fournisseur pour le texte. Un alias ne garantit aucune mémoire de conversation.
+   Le format JSON attendu est envoyé dans `response_format` et dans la consigne, car un agent (Hermes par exemple) peut ignorer ce champ.
 4. Essayer une recherche, une recette et un rangement des courses. Vérifier la réception des demandes sur le Raspberry sans journaliser les clés. Tester un alias inconnu, une clé refusée et une coupure réseau. Les demandes de texte ne basculent pas vers un autre fournisseur.
 
 Le jeton est chiffré avec le Keystore, lié à l'adresse et supprimé lors d'un changement d'adresse. Les redirections sont désactivées. Pour le retirer, utiliser **Supprimer la clé**. Pour revenir au fonctionnement antérieur, changer le fournisseur de texte. La voix et les images gardent leurs propres fournisseurs. Les laisser désactivées si aucun appel externe n'est souhaité. Vérifier également la destination choisie par CLIProxyAPI sur le Raspberry.
@@ -103,12 +104,12 @@ Si `personal` a avancé indépendamment, reprendre la fusion et les contrôles. 
 
 Les poussées sur `personal` et les demandes de fusion vers cette branche déclenchent les tests et la compilation de débogage. Le canal installable vise la [dernière publication de themaluxis/Toque](https://github.com/themaluxis/Toque/releases/latest). La version officielle affichée est informative. La branche principale contient encore le workflow de publication officiel. Conserver `upstream` comme référence directe et vérifier les réglages Actions avant de mettre à jour le miroir.
 
-Pour diffuser une nouvelle version, augmenter `versionName` à quatre nombres et `versionCode` dans `app/build.gradle.kts`, valider les tests de la branche et pousser le commit sur `personal`. Le quatrième nombre correspond à la révision personnelle. Une fois la diffusion décidée, créer et pousser un tag annoté correspondant exactement à la version. Exemple pour la révision suivante, après avoir augmenté le code à 29 et la version à 0.17.0.3.
+Pour diffuser une nouvelle version, augmenter `versionName` à quatre nombres et `versionCode` dans `app/build.gradle.kts`, valider les tests de la branche et pousser le commit sur `personal`. Le quatrième nombre correspond à la révision personnelle. Une fois la diffusion décidée, créer et pousser un tag annoté correspondant exactement à la version. Exemple pour la révision suivante, après avoir augmenté le code à 30 et la version à 0.17.0.4.
 
 ```bash
 git switch personal
-git tag -a v0.17.0.3 -m "Résumé des changements à afficher sur le robot"
-git push origin refs/tags/v0.17.0.3
+git tag -a v0.17.0.4 -m "Résumé des changements à afficher sur le robot"
+git push origin refs/tags/v0.17.0.4
 ```
 
 Le job `publish-connect` vérifie le tag et son appartenance à la branche, exécute les tests de mise à jour, compile la variante de publication et contrôle le paquet Android, le certificat, les numéros et la variante Connect. Il crée ensuite une publication stable avec un seul APK et le texte du tag. Les premiers 280 caractères sur quatre lignes au maximum sont affichés par Toque.

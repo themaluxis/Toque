@@ -63,7 +63,7 @@ internal class ImportScreen(a: MainActivity) : Screen(a) {
     private fun showDraft(r: Recipe, image: String?) {
         info.text = listOf(r.title, r.notes, r.allIngredients.joinToString(" · ") { it.display }).joinToString("\n")
         val photo = CheckBox(c).apply { text = tr("Télécharger la photo après enregistrement"); setTextColor(Ui.TEXT) }
-        if (image != null && validPhoto(image)) preview.addView(photo)
+        if (image != null && Cookomix.photoUrl(image) != null) preview.addView(photo)
         r.steps.forEach { step ->
             val row = Ui.horizontal(c)
             row.addView(Ui.text(c, step.text, 18f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
@@ -90,11 +90,9 @@ internal class ImportScreen(a: MainActivity) : Screen(a) {
     private class MissingRecipe : Exception()
 
     companion object {
-        private fun validPhoto(url: String) = Regex("""https://(www\.)?cookomix\.com/wp-content/uploads/[a-zA-Z0-9_./%-]+""").matches(url)
-
         private fun fetch(a: MainActivity, url: String, photo: Boolean): ByteArray {
-            require(if (photo) validPhoto(url) else Cookomix.normalize(url) == url)
-            val conn = URL(url).openConnection() as HttpsURLConnection
+            val address = requireNotNull(if (photo) Cookomix.photoUrl(url) else Cookomix.normalize(url)?.takeIf { it == url })
+            val conn = URL(address).openConnection() as HttpsURLConnection
             try {
                 conn.sslSocketFactory = ExtraRoots.socketFactory(a)
                 conn.instanceFollowRedirects = false

@@ -31,6 +31,16 @@ object Cookomix {
         return u.replace("://cookomix.com", "://www.cookomix.com").let { if (it.endsWith("/")) it else "$it/" }
     }
 
+    private val PHOTO_RE = Regex("""^https://(www\.)?cookomix\.com/wp-content/uploads/[\p{L}\p{M}0-9_./%-]+$""")
+
+    /** Adresse d'une photo du site, lettres accentuées codées (« effiloché » → « effiloch%C3%A9 ») ; null : ailleurs. */
+    fun photoUrl(url: String): String? {
+        if (!PHOTO_RE.matches(url)) return null
+        return url.toByteArray(Charsets.UTF_8).joinToString("") { b ->
+            if (b >= 0) b.toInt().toChar().toString() else "%%%02X".format(java.util.Locale.ROOT, b.toInt() and 0xFF)
+        }
+    }
+
     fun parse(html: String, source: String): Imported? {
         val recipe = blocks(html).firstNotNullOfOrNull { findRecipe(it) } ?: return null
         val title = text(recipe["name"]).ifBlank { return null }

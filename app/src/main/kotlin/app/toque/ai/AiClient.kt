@@ -264,7 +264,9 @@ internal object AiClient {
             val variants = if (pr === PersonalApi.provider) listOf(true to false, false to false) else AiProtocol.mistralVariants(model)
             for ((n, variant) in variants.withIndex()) {
                 val (strict, effort) = variant
-                val body = AiProtocol.mistralChatRequest(model, instructions, input, ask, strict, effort).toByteArray(Charsets.UTF_8)
+                val body = AiProtocol.mistralChatRequest(model, instructions, input, ask, strict, effort,
+                    // Un serveur personnel (agent, proxy) peut ignorer response_format sans le dire : le schéma est aussi dans la consigne.
+                    schemaInText = !strict || pr === PersonalApi.provider).toByteArray(Charsets.UTF_8)
                 try {
                     val started = android.os.SystemClock.elapsedRealtime()
                     val raw = request(task, c, pr, key, "chat/completions", "application/json", body.size,
@@ -272,7 +274,7 @@ internal object AiClient {
                     if (n > 0 && pr !== PersonalApi.provider) note(c, "${pr.id} chat/completions : $model accepté " +
                         (if (strict) "avec schéma imposé" else "en JSON libre") + (if (effort) "" else ", sans reasoning_effort"))
                     took(c, pr, "chat/completions", model, started, raw)
-                    return AiProtocol.mistralChatText(raw)
+                    return AiProtocol.mistralChatText(raw).let { if (pr === PersonalApi.provider) AiProtocol.jsonObject(it) else it }
                 } catch (e: Fault) {
                     if (n == variants.lastIndex || !AiProtocol.mistralRetryable(e.status)) throw e
                 }

@@ -558,7 +558,7 @@ class RecipeEditScreen(
         // Compte toqueapp.org relié : mise à jour en ligne, ou proposer de la publier.
         if (!saved.aiAssisted && !saved.id.startsWith("perso-web-")) SitePublish.afterSave(a, saved)
         // Nouvelle recette IA : son image, proposée ou créée d'office selon le réglage (demande payante).
-        else if (isNew && saved.image.isBlank() && AiImages.possible(a, saved)) when (AiSettings(c).images) {
+        else if (saved.aiAssisted && isNew && saved.image.isBlank() && AiImages.possible(a, saved)) when (AiSettings(c).images) {
             AiSettings.IMAGE_ALWAYS -> AiImages.generate(a, saved)
             AiSettings.IMAGE_ASK -> a.confirm(tr("Créer une image de la recette ?"),
                 tr("Le titre et les ingrédients de la recette seront envoyés à %s. Des frais API s'appliquent.", AiSettings(c).imageProvider.label),
