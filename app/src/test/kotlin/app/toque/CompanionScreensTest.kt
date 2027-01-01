@@ -21,6 +21,7 @@ import app.toque.core.machine.Snapshot
 import app.toque.core.recipes.Ingredient
 import app.toque.core.recipes.IngredientGroup
 import app.toque.core.recipes.Recipe
+import app.toque.core.recipes.RecipeAdjustments
 import app.toque.core.recipes.RecipeSource
 import app.toque.core.recipes.Step
 import app.toque.core.recipes.StepMachine
@@ -689,13 +690,17 @@ class CompanionScreensTest {
         shot("08b-appairage-web")
         val code = hub.pairing.current!!.code
         assertNotNull(findText(activity.window.decorView, code.substring(0, 3) + " " + code.substring(3)))
-        val answer = offMain {
+        fun browse(path: String, body: String, token: String = "") = offMain {
             java.net.Socket("127.0.0.1", hub.port).use { s ->
                 val at = "127.0.0.1:${hub.port}"
-                s.getOutputStream().write("POST /web/pair HTTP/1.1\r\nHost: $at\r\nOrigin: http://$at\r\nX-Toque: 1\r\nContent-Length: 6\r\nConnection: close\r\n\r\n$code".toByteArray())
+                val bytes = body.toByteArray()
+                s.getOutputStream().write(("POST $path HTTP/1.1\r\nHost: $at\r\nOrigin: http://$at\r\nX-Toque: 1\r\nAuthorization: Bearer $token\r\n" +
+                    "Content-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray() + bytes)
                 s.getInputStream().readBytes().toString(Charsets.UTF_8)
             }
         }
+        fun json(reply: String) = Json.parse(reply.substringAfter("\r\n\r\n")).obj()
+        val answer = browse("/web/pair", code)
         assertTrue(answer, answer.startsWith("HTTP/1.1 200"))
         waitFor("retour à l'accueil") { activity.current is HomeScreen }
         fun browser() = hub.pairing.list.first { it.method == "web" }
@@ -708,6 +713,18 @@ class CompanionScreensTest {
         assertTrue(browser().readOnly)
         assertNotNull(findText(activity.window.decorView, "Gérer mes recettes : autorisé"))
         shot("08c-navigateur-recettes")
+        // Remplacée par un import : les quantités corrigées valaient pour l'ancienne version, seule la note reste.
+        val token = json(answer)["token"] as String
+        fun import(mode: String): String {
+            val d = json(browse("/web/write/import", Json.write(mapOf("text" to "Riz\nIngrédients\n200 g de riz\nÉtapes\nServir")), token))["draft"]
+            return json(browse("/web/write/import/save", Json.write(mapOf("draft" to d, "mode" to mode)), token))["id"] as String
+        }
+        val imported = import("new")
+        val rice = app.recipes.get(imported)!!.allIngredients.single()
+        app.recipes.setAdjustments(imported, RecipeAdjustments(note = "Bien rincer").withQty(rice, "250"))
+        assertEquals(imported, import("replace"))
+        assertEquals(RecipeAdjustments(note = "Bien rincer"), app.recipes.adjustmentsOf(imported))
+        app.recipes.deleteUser(imported)
         activity.home()
 
         // « Cuisiner » depuis la fiche de la recette reçue : elle quitte l'accueil.

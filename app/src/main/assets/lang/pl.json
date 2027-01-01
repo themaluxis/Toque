@@ -1510,5 +1510,6 @@
   "Sites lus : %s": "Obsługiwane strony: %s",
   "Cherchez avec 2 à 80 caractères": "Wpisz od 2 do 80 znaków",
   "Aucune recette trouvée": "Nie znaleziono przepisu",
-  "Plus de résultats": "Więcej wyników"
+  "Plus de résultats": "Więcej wyników",
+  "Étape %d : l'IA a changé une durée.": "Krok %d: AI zmieniło czas trwania."
 }

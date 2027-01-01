@@ -158,12 +158,12 @@ Si `personal` a avancé indépendamment, reprendre la fusion et les contrôles. 
 
 Les poussées sur `personal` et les demandes de fusion vers cette branche déclenchent les tests et la compilation de débogage. Le canal installable vise la [dernière publication de themaluxis/Toque](https://github.com/themaluxis/Toque/releases/latest). La version officielle affichée est informative. La branche principale contient encore le workflow de publication officiel. Conserver `upstream` comme référence directe et vérifier les réglages Actions avant de mettre à jour le miroir.
 
-Pour diffuser une nouvelle version, augmenter `versionName` à quatre nombres et `versionCode` dans `app/build.gradle.kts`, valider les tests de la branche et pousser le commit sur `personal`. Le quatrième nombre correspond à la révision personnelle. Une fois la diffusion décidée, créer et pousser un tag annoté correspondant exactement à la version. Exemple pour la révision suivante, après avoir augmenté le code à 30 et la version à 0.17.0.4.
+Pour diffuser une nouvelle version, augmenter `versionName` à quatre nombres et `versionCode` dans `app/build.gradle.kts`, valider les tests de la branche et pousser le commit sur `personal`. Le quatrième nombre correspond à la révision personnelle. Une fois la diffusion décidée, créer et pousser un tag annoté correspondant exactement à la version. Exemple pour la révision suivante, après avoir augmenté le code à 31 et la version à 0.17.0.5.
 
 ```bash
 git switch personal
-git tag -a v0.17.0.4 -m "Résumé des changements à afficher sur le robot"
-git push origin refs/tags/v0.17.0.4
+git tag -a v0.17.0.5 -m "Résumé des changements à afficher sur le robot"
+git push origin refs/tags/v0.17.0.5
 ```
 
 Le job `publish-connect` vérifie le tag et son appartenance à la branche, exécute les tests de mise à jour, compile la variante de publication et contrôle le paquet Android, le certificat, les numéros et la variante Connect. Il crée ensuite une publication stable avec un seul APK et le texte du tag. Les premiers 280 caractères sur quatre lignes au maximum sont affichés par Toque.

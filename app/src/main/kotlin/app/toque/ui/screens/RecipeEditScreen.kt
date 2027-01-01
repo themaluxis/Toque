@@ -544,7 +544,8 @@ class RecipeEditScreen(
         // Le nombre de personnes vient d'être choisi ici : la fiche s'ouvre à ce nombre.
         val adj = a.app.recipes.adjustmentsOf(r.id)
         // Une proposition qui remplace la recette : les quantités et réglages retouchés valaient pour l'ancienne version, seule la note reste.
-        if (replaces) { if (adj != RecipeAdjustments(note = adj.note)) a.app.recipes.setAdjustments(r.id, RecipeAdjustments(note = adj.note)) }
+        // De même pour un lien réimporté après un passage par la corbeille.
+        if (replaces || isNew) { if (adj != RecipeAdjustments(note = adj.note)) a.app.recipes.setAdjustments(r.id, RecipeAdjustments(note = adj.note)) }
         else if (adj.servings != 0) a.app.recipes.setAdjustments(r.id, adj.copy(servings = 0))
         a.app.recipes.saveUser(r)
         importedPhoto?.let { ImportScreen.loadPhoto(a, r, it) }

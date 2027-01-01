@@ -977,12 +977,14 @@ class RecipeRepo(private val context: Context, private val log: Logbook? = null)
     /**
      * Met une recette perso à la corbeille : seule la recette quitte la base. Sa note, ses corrections, son favori,
      * ses cuissons et sa photo restent, et la retrouvent avec [restoreUser]. false : pas écrite, rien n'est retiré.
+     * Un lien réimporté garde son identifiant : si une version est déjà dans la corbeille, celle-ci y prend un autre nom.
      *
      * shortcut: la corbeille ne se vide jamais d'elle-même, à borner si elle grossit (quelques Ko par recette).
      */
     fun trashUser(id: String): Boolean {
-        val r = get(id)?.takeIf { UserRecipes.isUser(id) } ?: return false
-        val file = trashFile(id)
+        val own = get(id)?.takeIf { UserRecipes.isUser(id) } ?: return false
+        val r = if (trashFile(id).exists()) own.copy(id = id + "-" + java.util.UUID.randomUUID()) else own
+        val file = trashFile(r.id)
         try {
             val part = File(trashDir, file.name + ".part")
             part.writeText(RecipeCodec.encode(r))

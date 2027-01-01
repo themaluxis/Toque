@@ -35,6 +35,7 @@ import app.toque.core.recipes.OwnStepSettings
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.RecipeSource
 import app.toque.core.recipes.SettingAuthor
+import app.toque.core.recipes.RecipeAdjustments
 import app.toque.core.recipes.adjusted
 import app.toque.core.recipes.corrected
 import app.toque.core.robot.RecipeCompat
@@ -237,7 +238,8 @@ class RobotHost(
             if (r != null) {
                 // Comme l'éditeur du robot : la fiche s'ouvre ensuite au nombre de personnes de la recette.
                 val adj = repo.adjustmentsOf(r.id)
-                if (adj.servings != 0) repo.setAdjustments(r.id, adj.copy(servings = 0))
+                val kept = if (w.imported) RecipeAdjustments(note = adj.note) else adj.copy(servings = 0)
+                if (kept != adj) repo.setAdjustments(r.id, kept)
                 repo.saveUser(r)
                 // Déjà sur toqueapp.org (compte relié) : mise à jour en ligne, comme après l'éditeur du robot. Une
                 // recette qui n'y est pas n'y part jamais d'ici : ce choix se fait sur le robot.

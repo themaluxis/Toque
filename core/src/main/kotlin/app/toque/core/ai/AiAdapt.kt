@@ -21,7 +21,9 @@ object AiAdapt {
     /** Hors du robot : reste à la main, l'IA ne le voit pas. */
     private val elsewhere = Regex("""(?i)\b(?:four|enfourne[rz]?|préchauffe[rz]?|poêle|poele|grill?|plancha|barbecue|friteuse|micro-?ondes?|réfrigérateur|frigo|congélateur|sous-vide)\b""")
     private val blends = Regex("""(?i)\b(?:(?:mix|hach|broy|pulv|râp|émuls|emuls|fouett|concass)(?!\p{L}*ée?s?\b)|rape[rz]|moud|batt(?!u)|turbo|neige|chantilly)|en purée|en puree|\bvit(?:esse)?\.?\s*(?:[4-9]|10)\b""")
-    private val quantity = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*(?:(?:g|kg|mg|ml|cl|dl|l|grammes?|litres?)\b|c\.|cuill)""")
+    private val duration = Regex("""(?i)(?<![\d.,/])(?<!toutes les )(?:(\d++)\s*(?:à|-|–|ou)\s*)?(\d++)\s*(h(?:eures?)?|min(?:utes?)?|mn|s(?:ec(?:ondes?)?)?)(?!\p{L})(?:\s*(\d{1,2})(?!\d)(?:\s*(min(?:utes?)?|mn|s(?:ec(?:ondes?)?)?)(?!\p{L})|(?!\s*(?:(?:[km]?g|gr|grammes?|[mcd]?l|litres?)(?!\p{L})|c\.|cuill|°))))?""")
+    private val dial = Regex("""(?i)(?:\d+\s*(?:à|-|–)\s*)?\d+\s*(?:°\s*C?|degrés?)|\b(?:vit(?:esse)?\.?|speed)\s*\d+(?:\s*(?:à|-|–|ou)\s*\d+)?""")
+    private val quantity = Regex("""(?i)(\d++(?:[.,]\d++)?)(?:\s*(?:(kg|mg|g(?:r|rammes?)?|ml|cl|dl|l(?:itres?)?)(?!\p{L})|(?:c\.|cuill\p{L}*)\s*(?:à\.?\s*)?([sc])?))?""")
 
     /** Étapes sans réglage reconnu où la recette demande pourtant quelque chose que le robot sait peut-être faire. */
     fun unclear(r: Recipe): List<Int> = r.steps.indices.filter { i ->
@@ -84,11 +86,45 @@ object AiAdapt {
         val items = draft.allIngredients
         if (!StepIngredients.mentioned(items, text).containsAll(StepIngredients.mentioned(items, c.original)))
             refuse(tr("Étape %d : l'IA a perdu un ingrédient.", n))
-        fun amounts(s: String) = quantity.findAll(s).map { it.groupValues[1].replace(',', '.') }.toSet()
         if (amounts(text) != amounts(c.original)) refuse(tr("Étape %d : l'IA a changé une quantité.", n))
+        val total = c.steps.sumOf { it.machine?.seconds ?: 0 }
+        if (!durations(c.original).all { d -> total in d || c.steps.any { s -> s.machine?.let { it.seconds in d } ?: (d in durations(s.text)) } })
+            refuse(tr("Étape %d : l'IA a changé une durée.", n))
         if (c.steps.any { (it.machine?.speed ?: 0) > 3 } && !blends.containsMatchIn(c.original))
             refuse(tr("Étape %d : l'IA propose de mixer, le texte ne le demande pas.", n))
     }
+
+    /**
+     * Les quantités dans l'ordre, en grammes et millilitres. Une pesée redite à la suite de son texte compte une fois ;
+     * un « 1 » sans unité (« 1 oignon ») peut devenir « l'oignon ».
+     */
+    private fun amounts(s: String): List<String> {
+        val all = quantity.findAll(s.replace(duration, " ").replace(dial, " ")).map { m ->
+            val (number, unit, spoon) = m.destructured
+            val n = number.replace(',', '.').toDouble()
+            fun of(factor: Double, base: String) = "${Math.round(n * factor * 1000)} $base"
+            when (val u = unit.lowercase()) {
+                "" -> if (m.value == number) of(1.0, "") else of(1.0, "c" + spoon.lowercase())
+                "kg" -> of(1000.0, "g")
+                "mg" -> of(0.001, "g")
+                "ml" -> of(1.0, "ml")
+                "cl" -> of(10.0, "ml")
+                "dl" -> of(100.0, "ml")
+                else -> if (u.startsWith("g")) of(1.0, "g") else of(1000.0, "ml")
+            }
+        }.filter { it != "1000 " }.toList()
+        return all.filterIndexed { i, a -> i == 0 || a != all[i - 1] }
+    }
+
+    /** Les durées écrites, en secondes : « 20 à 25 min » accepte tout l'intervalle. « Toutes les 5 min » n'en est pas une. */
+    private fun durations(s: String): List<IntRange> = duration.findAll(s).map { m ->
+        val (from, to, unit, more, moreUnit) = m.destructured
+        val u = when (unit[0].lowercaseChar()) { 'h' -> 3600L; 'm' -> 60L; else -> 1L }
+        val rest = (more.toLongOrNull() ?: 0L) * if (moreUnit.startsWith("s", ignoreCase = true) || moreUnit.isEmpty() && u == 60L) 1L else 60L
+        fun cap(v: Long) = v.coerceIn(0L, 1_000_000L).toInt()
+        val end = cap((to.toLongOrNull() ?: 1_000_000L).coerceAtMost(1_000_000L) * u + rest)
+        (from.toLongOrNull()?.let { cap(it.coerceAtMost(1_000_000L) * u) } ?: end)..end
+    }.toList()
 
     private fun refuse(problem: String): Nothing = throw AiProtocol.InvalidRecipe(problem)
 }

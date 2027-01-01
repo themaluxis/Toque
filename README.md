@@ -21,18 +21,18 @@ This is a personal fork of [Wuki60/MrCuisineVibeConnect](https://github.com/Wuki
 **Connect only** (Android 6, used on an SKMC 1100 A1). It follows the official releases and adds the features below.
 For the Smart, or if you just want Toque, use the official project.
 
-| Added here | What it does | In a release? |
+| Added here | What it does | Released |
 |---|---|---|
 | Recipe import | Cookomix links or pasted text. Thermomix settings written in full become Connect settings, each to be checked before its first start | since 0.17.0.2 |
 | Your own AI server | Any OpenAI-compatible API on your network for search, recipes and shopping lists | since 0.17.0.2 |
 | Follow from any browser | A local page for iPhone, Android or a computer: progress, timers, pause and stop | since 0.17.0.2 |
 | Next page after weighing | Turns the page when the weight is stable. Never starts the machine | since 0.17.0.2 |
-| More recipe sites | Yummix, Marmiton, 750g and CuisineAZ links; search on Cookomix, Yummix and Marmiton | not yet |
-| Recipe library in the browser | Search, write, edit, import, trash and restore, once allowed on the robot. It can never start the machine | not yet |
-| *Adapt to the Connect* | Your AI server suggests settings for the steps the import could not read, next to the original text. A suggestion that loses an ingredient or adds a step is refused | not yet |
-| More checks while cooking | Recent measurements for live changes, water check before a light steam, a press before a step that heats or spins more, a locked alert after an interrupted program | not yet |
+| More recipe sites | Yummix, Marmiton, 750g and CuisineAZ links; search on Cookomix, Yummix and Marmiton | since 0.17.0.4 |
+| Recipe library in the browser | Search, write, edit, import, trash and restore, once allowed on the robot. It can never start the machine | since 0.17.0.4 |
+| *Adapt to the Connect* | Your AI server suggests settings for the steps the import could not read, next to the original text. A suggestion that loses an ingredient or adds a step is refused | since 0.17.0.4 |
+| More checks while cooking | Recent measurements for live changes, water check before a light steam, a press before a step that heats or spins more, a locked alert after an interrupted program | since 0.17.0.4 |
 
-**What has been tested:** the "not yet" rows pass the automated tests, on a simulated motor base. They have **not run
+**What has been tested:** the rows added in 0.17.0.4 pass the automated tests, on a simulated motor base. They have **not run
 on a real robot**. Stay next to the robot the first time you use them. Abnormal-heat signs are only written to the
 journal: their thresholds have never been measured.
 

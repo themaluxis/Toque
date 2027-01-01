@@ -1018,7 +1018,7 @@ class CompanionHub(
     internal fun saveImport(phone: Phone, recipe: Recipe, version: String?): RecipeWrite {
         if (!host.writesRecipes) return RecipeWrite(error = unsupportedEdit())
         val settings = recipe.steps.indices.toList()
-        fun judged(r: Recipe) = RecipeRules.check(r)?.let { RecipeWrite(error = EditError.of(it)) } ?: RecipeWrite(saved = r, typed = settings, phone = phone.name)
+        fun judged(r: Recipe) = RecipeRules.check(r)?.let { RecipeWrite(error = EditError.of(it)) } ?: RecipeWrite(saved = r, typed = settings, phone = phone.name, imported = true)
         return saved(host.writeRecipe(recipe.id) { stored, inEditor ->
             when {
                 version != null -> decideSave(recipe.id, stored, inEditor, version) { judged(recipe.copy(image = stored!!.image)) }

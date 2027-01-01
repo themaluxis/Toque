@@ -1510,5 +1510,6 @@
   "Sites lus : %s": "Sites supported: %s",
   "Cherchez avec 2 à 80 caractères": "Search with 2 to 80 characters",
   "Aucune recette trouvée": "No recipe found",
-  "Plus de résultats": "More results"
+  "Plus de résultats": "More results",
+  "Étape %d : l'IA a changé une durée.": "Step %d: the AI changed a duration."
 }

@@ -476,6 +476,22 @@ class RecipeRepoTest {
         waitFor("corbeille vidée") { again.trashed().isEmpty() }
     }
 
+    /** Jetée, réimportée par le même lien (même identifiant), rejetée : la première version reste récupérable. */
+    @Test fun theTrashKeepsBothVersionsOfAReimportedRecipe() {
+        val repo = newRepo()
+        repo.load()
+        waitFor("catalogue") { repo.loaded }
+        fun save(title: String) = repo.saveUser(Recipe(id = "perso-web-a", title = title, servings = 4, steps = listOf(Step("Servir."))))
+        save("Ma version")
+        assertTrue(repo.trashUser("perso-web-a"))
+        save("Réimportée")
+        assertTrue(repo.trashUser("perso-web-a"))
+        assertEquals(setOf("Ma version", "Réimportée"), repo.trashed().map { it.title }.toSet())
+        for (r in repo.trashed()) assertTrue(repo.restoreUser(r.id))
+        assertEquals("Ma version", repo.get("perso-web-a")!!.title)
+        waitFor("corbeille vidée") { repo.trashed().isEmpty() }
+    }
+
     /** Deux recettes à la même photo supprimées coup sur coup : la photo part. Une image d'une autre source reste. */
     @Test fun imagesLeaveWithTheirRecipesAndNoOthers() {
         val repo = newRepo()

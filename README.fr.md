@@ -21,18 +21,18 @@ Ce dépôt est un fork personnel de [Wuki60/MrCuisineVibeConnect](https://github
 **Connect seulement** (Android 6, utilisé sur un SKMC 1100 A1). Il suit les versions officielles et ajoute ce qui suit.
 Pour le Smart, ou si vous voulez simplement Toque, prenez le projet officiel.
 
-| Ajouté ici | Ce que ça fait | Publié ? |
+| Ajouté ici | Ce que ça fait | Publié |
 |---|---|---|
 | Import de recettes | Lien Cookomix ou texte collé. Les réglages Thermomix écrits en entier deviennent des réglages du Connect, à vérifier avant leur premier lancement | depuis 0.17.0.2 |
 | Votre serveur d'IA | Toute API compatible OpenAI de votre réseau, pour la recherche, les recettes et les courses | depuis 0.17.0.2 |
 | Suivi dans un navigateur | Une page locale pour iPhone, Android ou ordinateur : avancement, minuteurs, pause et arrêt | depuis 0.17.0.2 |
 | Page suivante après pesée | Tourne la page quand le poids est stable. Ne démarre jamais la machine | depuis 0.17.0.2 |
-| Autres sites de recettes | Liens Yummix, Marmiton, 750g et CuisineAZ ; recherche sur Cookomix, Yummix et Marmiton | pas encore |
-| Recettes dans le navigateur | Chercher, écrire, modifier, importer, jeter et restaurer, une fois autorisé sur le robot. Ne peut jamais démarrer la machine | pas encore |
-| *Adapter au Connect* | Votre serveur d'IA propose un réglage aux étapes que l'import n'a pas su lire, à côté du texte d'origine. Une proposition qui perd un ingrédient ou ajoute une étape est refusée | pas encore |
-| Contrôles en cuisson | Mesure récente pour changer un réglage en marche, eau à vérifier avant une vapeur trop légère, un appui avant une étape qui chauffe ou tourne plus, alerte bloquante après un programme interrompu | pas encore |
+| Autres sites de recettes | Liens Yummix, Marmiton, 750g et CuisineAZ ; recherche sur Cookomix, Yummix et Marmiton | depuis 0.17.0.4 |
+| Recettes dans le navigateur | Chercher, écrire, modifier, importer, jeter et restaurer, une fois autorisé sur le robot. Ne peut jamais démarrer la machine | depuis 0.17.0.4 |
+| *Adapter au Connect* | Votre serveur d'IA propose un réglage aux étapes que l'import n'a pas su lire, à côté du texte d'origine. Une proposition qui perd un ingrédient ou ajoute une étape est refusée | depuis 0.17.0.4 |
+| Contrôles en cuisson | Mesure récente pour changer un réglage en marche, eau à vérifier avant une vapeur trop légère, un appui avant une étape qui chauffe ou tourne plus, alerte bloquante après un programme interrompu | depuis 0.17.0.4 |
 
-**Ce qui a été essayé :** les lignes « pas encore » passent les tests automatiques, sur une base moteur simulée. Elles n'ont
+**Ce qui a été essayé :** les lignes ajoutées en 0.17.0.4 passent les tests automatiques, sur une base moteur simulée. Elles n'ont
 **jamais tourné sur un vrai robot**. Restez à côté du robot la première fois. Les signes de chauffe anormale sont seulement
 écrits dans le journal : leurs seuils n'ont jamais été mesurés.
 

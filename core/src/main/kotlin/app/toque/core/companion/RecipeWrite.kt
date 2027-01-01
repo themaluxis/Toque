@@ -460,6 +460,7 @@ class EditError(val status: Int, val code: String, val message: String, val fiel
  * celles dont le réglage, pas touché, a changé de rang (étape déplacée, étape retirée avant elle). L'hôte
  * oublie, en écrivant, ce qu'il gardait à ces rangs ([forget]) : une vérification se garde par rang, et
  * celle d'une autre étape ne doit pas passer pour la leur. [phone] : le nom du téléphone (journal).
+ * [imported] : une recette importée prend la place ; de ce que la personne avait corrigé, l'hôte ne garde que sa note.
  */
 class RecipeWrite(
     val saved: Recipe? = null,
@@ -467,11 +468,12 @@ class RecipeWrite(
     val typed: List<Int> = emptyList(),
     val phone: String = "",
     val moved: List<Int> = emptyList(),
+    val imported: Boolean = false,
 ) {
     /** Les rangs dont l'hôte oublie les vérifications et adaptations gardées. */
     val forget: List<Int> get() = typed + moved
 
-    fun from(phone: String) = RecipeWrite(saved, error, typed, phone, moved)
+    fun from(phone: String) = RecipeWrite(saved, error, typed, phone, moved, imported)
 }
 
 /** Construction et jugement d'une recette écrite sur le téléphone. Pur. */
