@@ -1478,5 +1478,7 @@
   "Eau pour la vapeur": "Water for steaming",
   "Mettez 1 litre d'eau dans le bol. La balance pèse tout ce qui est posé, pas seulement l'eau ; sans eau, le bol chauffe à vide.": "Put 1 litre of water in the bowl. The scale weighs everything on it, not just water; without water, the bowl heats empty.",
   "J'ai vérifié l'eau, lancer": "I checked the water, start",
-  "Une étape qui chauffe davantage, accélère au-delà de la vitesse 3 ou reste à vérifier attend toujours un appui.": "A step that heats more, speeds up past speed 3 or still has to be checked always waits for a press."
+  "Une étape qui chauffe davantage, accélère au-delà de la vitesse 3 ou reste à vérifier attend toujours un appui.": "A step that heats more, speeds up past speed 3 or still has to be checked always waits for a press.",
+  "État inconnu": "Unknown state",
+  "Cuisson interrompue : « %s » ne reprend pas. Vérifiez le bol avant de relancer.": "Cooking interrupted: “%s” will not resume. Check the bowl before starting again."
 }

@@ -301,6 +301,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         val mode = a.prefs.mode
         val simulated = mode != Prefs.Mode.HARDWARE
         val (label, color) = when {
+            s.stateUnknown -> tr("État inconnu") to Ui.WARN
             s.hasFault -> tr("Alerte") to Ui.DANGER
             s.link == LinkState.READY -> {
                 val label = when (mode) {
@@ -554,7 +555,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             return
         }
         Ui.setText(label, s.jobLabel)
-        Ui.setText(state, when (st) {
+        Ui.setText(state, if (s.stateUnknown) tr("État inconnu") else when (st) {
             JobState.STARTING -> if (s.elapsedMs == 0L) tr("Démarrage…") else tr("Reprise…")
             // Vapeur : la durée affichée est celle de la cuisson qui suivra, elle ne décompte pas encore ;
             // le préchauffage montre où en est le bol (idée de #156, captn3m0du74).
@@ -570,7 +571,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             JobState.ABORTED -> s.endReason
             null -> ""
         })
-        val stCol = when (st) {
+        val stCol = if (s.stateUnknown) Ui.WARN else when (st) {
             JobState.PAUSED -> Ui.WARN
             JobState.FINISHED -> Ui.OK
             JobState.ABORTED -> Ui.DANGER
@@ -579,7 +580,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         if (state.currentTextColor != stCol) state.setTextColor(stCol)
         Ui.setText(time, if (st == JobState.FINISHED) "00:00" else Ui.clock(s.remainingMs))
         // Seulement quand le temps décompte vraiment : pas pendant un préchauffage, une pause ou un arrêt.
-        showEnd(if (st == JobState.RUNNING && !s.preheating && !s.waitingStop) s.remainingMs else -1L)
+        showEnd(if (st == JobState.RUNNING && !s.stateUnknown && !s.preheating && !s.waitingStop) s.remainingMs else -1L)
         progress.progress = if (s.totalMs > 0) s.elapsedMs.toFloat() / s.totalMs else 0f
         progress.color = if (s.jobTempLevel > 0) Ui.ACCENT else Ui.COOL
         Ui.setText(Ui.chipText(speedChip), when {

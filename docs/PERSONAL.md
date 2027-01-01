@@ -37,6 +37,15 @@ Comparer chaque proposition avec l'original. Dans cet exemple, la première lign
 
 **Modifier** ouvre l'éditeur de Toque. Seul **Enregistrer** écrit la recette. Le lien figure dans les notes. Si le lien est déjà connu, choisir de conserver, de créer une copie ou de remplacer la recette. Pour du texte collé, la détection utilise le titre et les étapes. La photo cochée est récupérée après la sauvegarde. Tester une annulation, un doublon et une réouverture hors ligne. Un lien Yummix direct ou une page privée ne sont pas pris en charge.
 
+## Contrôles ajoutés pendant la cuisson
+
+Ils sont dans le processus machine et fonctionnent sans réseau, sans navigateur et sans IA. Essayés sur la base simulée seulement.
+
+- **Mesure trop ancienne.** Changer la vitesse, la température, le sens ou la durée en marche exige une mesure de moins de 800 ms, comme un démarrage. Un refus laisse le programme tel quel et Stop reste disponible.
+- **Processus interrompu.** Si le service machine ne répond plus, l'écran affiche « État inconnu ». S'il redémarre alors qu'un programme tournait, l'alerte « Cuisson interrompue » bloque tout départ jusqu'à l'acquittement sur le robot, même après un redémarrage du robot.
+- **Eau avant vapeur.** Sous 300 g, ou sans poids fiable, Toque demande de vérifier l'eau sur le robot avant ce départ. La balance ne sait pas si elle pèse de l'eau. La notice demande 1 litre.
+- **Enchaînements.** Une étape attend un appui si elle chauffe plus que la précédente, accélère au-delà de la vitesse 3, change d'accessoire ou reste à vérifier, même si la confirmation des réglages importés est coupée. Règle et scénarios d'essai repris de [davidcrte, lot 2](https://github.com/davidcrte/MrCuisineVibeConnect/pull/2).
+
 ## Utiliser le Raspberry
 
 1. Dans les réglages de l'assistant IA, activer **Traitement cloud**, qui autorise les requêtes réseau. Ouvrir **CLIProxyAPI · API personnelle**. Le Raspberry doit déjà proposer une API compatible Chat Completions.

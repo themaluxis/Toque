@@ -76,9 +76,14 @@ class MachineClient(private val context: Context) {
 
         override fun onServiceDisconnected(name: ComponentName?) {
             service = null
-            snapshot = snapshot.copy(link = LinkState.OFFLINE, transportUp = false)
+            snapshot = snapshot.copy(link = LinkState.OFFLINE, transportUp = false, stateUnknown = true)
             for (l in ArrayList(snapshotListeners)) l(snapshot)
-            // Android relance le service (START_STICKY) et rétablit la liaison tout seul.
+            // Les commandes en attente sont perdues avec le processus : refusées, jamais rejouées.
+            val lost = ArrayList(pending.values)
+            pending.clear()
+            for (cb in lost) cb(Verdict.refuse("ipc", tr("Liaison avec le service perdue")))
+            // Android relance le service (START_STICKY) et rétablit la liaison tout seul : son premier état dit
+            // si le programme tourne encore ou a été interrompu (MachineService.rememberJob).
         }
     }
 

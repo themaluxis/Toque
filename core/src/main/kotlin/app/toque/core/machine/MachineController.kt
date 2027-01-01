@@ -42,6 +42,8 @@ enum class PauseReason(private val fr: String) {
 
 enum class FaultCode {
     COMM_LOST, WRITE_FAILED, TRANSPORT_FAILED, BOARD_ERROR, STOP_TIMEOUT, UNEXPECTED_MOTION, UNEXPECTED_HEAT,
+    /** Le processus machine précédent s'est arrêté pendant un programme ([MachineController.reportInterrupted]). */
+    INTERRUPTED,
 }
 
 data class Fault(val code: FaultCode, val message: String, val boardCode: Int = 0)
@@ -160,6 +162,8 @@ class MachineController(
     private var armingCount = 0
     var fault: Fault? = null
         private set
+    /** Alerte « cuisson interrompue » pas encore acquittée : une autre alerte peut la cacher, jamais l'effacer. */
+    private var interrupted: Fault? = null
     var transportName = ""
     var transportUp = false
         private set
@@ -752,6 +756,15 @@ class MachineController(
         if (!enabled) latestAtMs = clock.nowMs()
     }
 
+    /**
+     * Le programme [label] tournait quand le processus machine précédent s'est arrêté : il ne reprend pas, et
+     * rien ne démarre avant l'acquittement sur le robot.
+     */
+    fun reportInterrupted(label: String) {
+        raiseFault(FaultCode.INTERRUPTED, tr("Cuisson interrompue : « %s » ne reprend pas. Vérifiez le bol avant de relancer.", label))
+        interrupted = fault
+    }
+
     fun acknowledgeFault(): Verdict {
         val f = fault ?: return Verdict.OK
         val now = clock.nowMs()
@@ -761,9 +774,11 @@ class MachineController(
             FaultCode.COMM_LOST, FaultCode.TRANSPORT_FAILED, FaultCode.WRITE_FAILED -> link == LinkState.READY && transportUp
             FaultCode.UNEXPECTED_MOTION, FaultCode.STOP_TIMEOUT -> t != null && fresh(now) && t.motorStopped
             FaultCode.UNEXPECTED_HEAT -> t != null && fresh(now) && !t.heaterOn
+            FaultCode.INTERRUPTED -> link == LinkState.READY && t != null && fresh(now) && t.motorStopped && !t.heaterOn
         }
         if (!ok) return Verdict.refuse("fault_active", tr("La cause est toujours présente : %s", f.message))
-        fault = null
+        if (f === interrupted) interrupted = null
+        fault = interrupted
         emit(EventType.FAULT_CLEARED, tr("Alerte acquittée"))
         return Verdict.OK
     }

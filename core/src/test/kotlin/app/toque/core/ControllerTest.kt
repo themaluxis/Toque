@@ -515,6 +515,30 @@ class ControllerTest {
         assertEquals(JobState.ABORTED.name, b.snap.jobState)
     }
 
+    /** Programme coupé par l'arrêt du processus machine : alerte verrouillée, rien ne démarre avant l'acquittement. */
+    @Test fun anInterruptedProgramBlocksStartsUntilAcknowledged() {
+        val b = Bench()
+        b.c.reportInterrupted("Soupe")
+        assertFalse("liaison pas encore prête", b.c.acknowledgeFault().ok)
+        b.step(600)
+        assertEquals(FaultCode.INTERRUPTED.name, b.snap.faultCode)
+        assertEquals("", b.snap.jobState)
+        assertTrue(b.c.startJob(Programs.manual(2, 0, Direction.CLOCKWISE, 5_000)).has("fault"))
+        assertTrue(b.c.stop().ok)
+        assertTrue(b.tx.all { it[1] == Operation.STOP.wire })
+        // Une autre alerte passe devant sans l'effacer.
+        b.board.errorCode = 1
+        b.step(300)
+        assertEquals(FaultCode.BOARD_ERROR.name, b.snap.faultCode)
+        b.board.errorCode = 0
+        b.step(300)
+        assertTrue(b.c.acknowledgeFault().ok)
+        assertEquals(FaultCode.INTERRUPTED.name, b.snap.faultCode)
+        assertTrue(b.c.acknowledgeFault().ok)
+        assertFalse(b.snap.hasFault)
+        assertTrue(b.c.startJob(Programs.manual(2, 0, Direction.CLOCKWISE, 5_000)).ok)
+    }
+
     /** Vapeur dont l'eau est déjà confirmée : le bol simulé est vide. */
     private fun wetSteam(ms: Long, preheat: Boolean = false) = Programs.steam(ms, preheat).copy(steamWaterConfirmed = true)
 

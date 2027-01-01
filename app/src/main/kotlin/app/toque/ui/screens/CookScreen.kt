@@ -932,7 +932,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             m.program == StepProgram.MANUAL && s.state != JobState.FINISHED && s.state != JobState.ABORTED) s else null)
         if (mine && ps != null) {
             ps.setTextColor(Ui.TEXT2)
-            ps.text = when (s.state) {
+            ps.text = if (s.stateUnknown) tr("État inconnu") else when (s.state) {
                 JobState.RUNNING, JobState.STARTING ->
                     if (s.preheating) tr("Préchauffage jusqu'à l'ébullition, puis %s de cuisson", Ui.clock(s.remainingMs))
                     else tr("En cours… reste %s", Ui.clock(s.remainingMs))

@@ -24,6 +24,8 @@ import app.toque.core.i18n.tr
 import app.toque.core.machine.Accessory
 import app.toque.core.machine.ControllerConfig
 import app.toque.core.machine.DemoCodec
+import app.toque.core.machine.EventType
+import app.toque.core.machine.FaultCode
 import app.toque.core.machine.JobState
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.MachineLoop
@@ -163,7 +165,7 @@ class MachineService : Service() {
                 bowlAutoZero = prefs.bowlAutoZero, emptyBowlG = prefs.emptyBowlG, bowlBitSeated = seated),
             // Cadence du robot pour la vraie base ; la démo et le jumeau parlent comme le Connect.
             periodMs = if (mode == Prefs.Mode.HARDWARE) prefs.robot.framePeriodMs else RobotProfiles.MC_CONNECT.framePeriodMs,
-            onSnapshot = { s -> main.post { if (real) rememberBowlSense(s); publish(s) } },
+            onSnapshot = { s -> main.post { if (real) rememberBowlSense(s); rememberJob(s); publish(s) } },
             onEvent = { e -> main.post { broadcastEvent(e) } },
             log = { line -> log.write("machine", line) },
             // Boucle bloquée et rien ne la débloque : le chien de garde a déjà envoyé des STOP ; on abandonne le
@@ -174,6 +176,11 @@ class MachineService : Service() {
             },
         )
         loop = l
+        // Avant le premier tour : aucun état sans l'alerte ne part à l'interface.
+        learned.getString(RUNNING_JOB, null)?.let { label ->
+            log.write("machine", "programme interrompu par l'arrêt du processus machine : $label")
+            l.post { c -> c.reportInterrupted(label) }
+        }
         l.start()
         log.write("machine", "boucle démarrée en mode ${mode.label}")
     }
@@ -184,6 +191,18 @@ class MachineService : Service() {
         val seated = !s.bowlSenseInverted
         if (!learned.contains(BOWL_BIT_SEATED) || learned.getBoolean(BOWL_BIT_SEATED, seated) != seated)
             learned.edit().putBoolean(BOWL_BIT_SEATED, seated).apply()
+    }
+
+    /**
+     * Garde sur le disque le nom du programme en cours : retrouvé au démarrage du service, il dit que le
+     * processus (ou le robot) s'est arrêté avant la fin. Gardé aussi tant qu'une alerte n'est pas acquittée.
+     */
+    private fun rememberJob(s: Snapshot) {
+        val running = s.jobActive && s.state != JobState.FINISHED && s.state != JobState.ABORTED
+        if (!running && s.hasFault) return
+        val job = if (running) s.jobLabel else null
+        // commit : écrit tout de suite, un processus tué n'attend pas une écriture différée.
+        if (job != learned.getString(RUNNING_JOB, null)) learned.edit().putString(RUNNING_JOB, job).commit()
     }
 
     private fun publish(s: Snapshot) {
@@ -292,7 +311,13 @@ class MachineService : Service() {
                 lastSent = null
                 // Un écran qui se connecte est éveillé : une extinction totale d'un Toque redémarré entre-temps
                 // ne laisse pas la base en veille (elle refuserait alors tout programme).
-                l.post { c -> c.setStandby(false) }
+                l.post { c ->
+                    c.setStandby(false)
+                    // Levée avant que l'interface n'écoute : sa sonnerie et son message partent maintenant.
+                    c.fault?.takeIf { it.code == FaultCode.INTERRUPTED }?.let { f ->
+                        main.post { broadcastEvent(MachineEvent(EventType.FAULT, f.message)) }
+                    }
+                }
             }
             Ipc.UNREGISTER -> clients.removeAll { it.binder == to?.binder }
             Ipc.START_JOB -> {
@@ -396,6 +421,8 @@ class MachineService : Service() {
         private const val CHANNEL = "machine"
         /** Valeur du bit « bol » quand le bol est en place sur ce robot (voir MachineController.bowlBitSeated). */
         private const val BOWL_BIT_SEATED = "bowlBitSeated"
+        /** Nom du programme en cours, absent au repos (voir [rememberJob]). */
+        private const val RUNNING_JOB = "runningJob"
 
         /** Le script de démarrage de Magisk n'est vérifié qu'une fois par processus (pas à chaque reconfiguration). */
         private var bootScriptChecked = false

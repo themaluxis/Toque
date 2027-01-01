@@ -1355,7 +1355,7 @@ class CompanionHub(
     internal fun state(phone: Phone): StateWire = synchronized(lock) {
         val s = snap ?: Snapshot()
         val wall = clock.wallMs()
-        val machine = MachineWire(s.link.name, s.link.label, s.ready, s.faultCode, s.faultMessage, s.hasSample,
+        val machine = MachineWire(s.link.name, if (s.stateUnknown) tr("État inconnu") else s.link.label, s.ready, s.faultCode, s.faultMessage, s.hasSample,
             s.actualTempC, s.targetTempC, s.hot, s.weightG, s.scaleStable, s.lidOpen, s.bowlDetected, s.bowlRemoved,
             s.motorOn, s.heaterOn, s.turboActive, tempKnown(s), weightValid(s), heating(s), s.standby,
             s.speedLevel, s.rpm, host.machineMode)

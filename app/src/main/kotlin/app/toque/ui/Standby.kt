@@ -214,7 +214,7 @@ class Standby(private val a: MainActivity, private val root: FrameLayout) {
      */
     private fun quiet(s: Snapshot): Boolean =
         (a.prefs.jobDimMinutes > 0 || a.prefs.jobStandbyMinutes > 0) &&
-            s.jobActive && s.state == JobState.RUNNING && !s.hasFault && !s.turboActive
+            s.jobActive && s.state == JobState.RUNNING && !s.hasFault && !s.turboActive && !s.stateUnknown
 
     private fun shouldSleep(): Boolean {
         if (asleep || !running || a.current?.keepAwake == true) return false

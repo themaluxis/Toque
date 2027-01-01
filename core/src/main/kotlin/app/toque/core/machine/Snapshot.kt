@@ -80,6 +80,11 @@ data class Snapshot(
      * l'écran du robot ne l'a pas réveillée ([MachineController.setStandby]). Les mesures datent d'avant.
      */
     val standby: Boolean = false,
+    /**
+     * Posé par l'interface seule (absent de [toMap]) : le service machine ne répond plus, le reste de cet état
+     * date d'avant et le programme continue peut-être, ou pas.
+     */
+    val stateUnknown: Boolean = false,
 ) {
     val ready: Boolean get() = link == LinkState.READY && faultCode.isEmpty()
     val hasFault: Boolean get() = faultCode.isNotEmpty()
