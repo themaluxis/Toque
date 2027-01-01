@@ -15,6 +15,37 @@ tablette : suivez la cuisson et envoyez des recettes sur votre robot par le Wi-F
 ❤️ **[Soutenir Toque](https://toqueapp.org/donate.php)** : Toque est gratuit et sans publicité, un don
 aide à le faire vivre.
 
+## À propos de ce fork
+
+Ce dépôt est un fork personnel de [Wuki60/MrCuisineVibeConnect](https://github.com/Wuki60/MrCuisineVibeConnect), pour le
+**Connect seulement** (Android 6, utilisé sur un SKMC 1100 A1). Il suit les versions officielles et ajoute ce qui suit.
+Pour le Smart, ou si vous voulez simplement Toque, prenez le projet officiel.
+
+| Ajouté ici | Ce que ça fait | Publié |
+|---|---|---|
+| Import de recettes | Lien Cookomix ou texte collé. Les réglages Thermomix écrits en entier deviennent des réglages du Connect, à vérifier avant leur premier lancement | depuis 0.17.0.2 |
+| Votre serveur d'IA | Toute API compatible OpenAI de votre réseau, pour la recherche, les recettes et les courses | depuis 0.17.0.2 |
+| Suivi dans un navigateur | Une page locale pour iPhone, Android ou ordinateur : avancement, minuteurs, pause et arrêt | depuis 0.17.0.2 |
+| Page suivante après pesée | Tourne la page quand le poids est stable. Ne démarre jamais la machine | depuis 0.17.0.2 |
+| Autres sites de recettes | Liens Yummix, Marmiton, 750g et CuisineAZ ; recherche sur Cookomix, Yummix et Marmiton | depuis 0.17.0.4 |
+| Recettes dans le navigateur | Chercher, écrire, modifier, importer, jeter et restaurer, une fois autorisé sur le robot. Ne peut jamais démarrer la machine | depuis 0.17.0.4 |
+| *Adapter au Connect* | Votre serveur d'IA propose un réglage aux étapes que l'import n'a pas su lire, à côté du texte d'origine. Une proposition qui perd un ingrédient ou ajoute une étape est refusée | depuis 0.17.0.4 |
+| Contrôles en cuisson | Mesure récente pour changer un réglage en marche, eau à vérifier avant une vapeur trop légère, un appui avant une étape qui chauffe ou tourne plus, alerte bloquante après un programme interrompu | depuis 0.17.0.4 |
+
+**Ce qui a été essayé :** les lignes ajoutées en 0.17.0.4 passent les tests automatiques, sur une base moteur simulée. Elles n'ont
+**jamais tourné sur un vrai robot**. Restez à côté du robot la première fois. Les signes de chauffe anormale sont seulement
+écrits dans le journal : leurs seuils n'ont jamais été mesurés.
+
+Mode d'emploi : [docs/PERSONAL.md](https://github.com/themaluxis/Toque/blob/personal/docs/PERSONAL.md). La page du navigateur est prévue pour un réseau domestique de
+confiance : HTTP en clair, à ne jamais ouvrir sur Internet. APK :
+[versions de ce fork](https://github.com/themaluxis/Toque/releases). La suite de cette page est le README officiel, et ses
+liens de téléchargement mènent au projet officiel.
+
+Merci aux projets dont ce fork s'inspire : [BAE Cuisine](https://github.com/rhaiza93/bae-cuisine) et
+[Camybrith Cooking](https://github.com/Tidusneo/camybrith-cooking) (licence MIT tous les deux) pour la lecture des pages de
+recettes, et [davidcrte](https://github.com/davidcrte/MrCuisineVibeConnect) pour les règles d'enchaînement des étapes.
+Détails dans [docs/PERSONAL.md](https://github.com/themaluxis/Toque/blob/personal/docs/PERSONAL.md#provenance).
+
 ## Robots pris en charge
 
 | Robot | Étiquette sous le robot | État | Installation |

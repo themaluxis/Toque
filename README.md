@@ -15,6 +15,37 @@ the cooking and send recipes to your robot over your home Wi-Fi.
 ❤️ **[Support Toque](https://toqueapp.org/donate.php)**: Toque is free and ad-free, a donation helps keep
 it going.
 
+## About this fork
+
+This is a personal fork of [Wuki60/MrCuisineVibeConnect](https://github.com/Wuki60/MrCuisineVibeConnect), for the
+**Connect only** (Android 6, used on an SKMC 1100 A1). It follows the official releases and adds the features below.
+For the Smart, or if you just want Toque, use the official project.
+
+| Added here | What it does | Released |
+|---|---|---|
+| Recipe import | Cookomix links or pasted text. Thermomix settings written in full become Connect settings, each to be checked before its first start | since 0.17.0.2 |
+| Your own AI server | Any OpenAI-compatible API on your network for search, recipes and shopping lists | since 0.17.0.2 |
+| Follow from any browser | A local page for iPhone, Android or a computer: progress, timers, pause and stop | since 0.17.0.2 |
+| Next page after weighing | Turns the page when the weight is stable. Never starts the machine | since 0.17.0.2 |
+| More recipe sites | Yummix, Marmiton, 750g and CuisineAZ links; search on Cookomix, Yummix and Marmiton | since 0.17.0.4 |
+| Recipe library in the browser | Search, write, edit, import, trash and restore, once allowed on the robot. It can never start the machine | since 0.17.0.4 |
+| *Adapt to the Connect* | Your AI server suggests settings for the steps the import could not read, next to the original text. A suggestion that loses an ingredient or adds a step is refused | since 0.17.0.4 |
+| More checks while cooking | Recent measurements for live changes, water check before a light steam, a press before a step that heats or spins more, a locked alert after an interrupted program | since 0.17.0.4 |
+
+**What has been tested:** the rows added in 0.17.0.4 pass the automated tests, on a simulated motor base. They have **not run
+on a real robot**. Stay next to the robot the first time you use them. Abnormal-heat signs are only written to the
+journal: their thresholds have never been measured.
+
+The user guide is in French: [docs/PERSONAL.md](https://github.com/themaluxis/Toque/blob/personal/docs/PERSONAL.md). The browser page is in French only, and is meant for a
+trusted home network: plain HTTP, never to be opened to the Internet. APKs:
+[releases of this fork](https://github.com/themaluxis/Toque/releases). The rest of this page is the official README, and
+its download links lead to the official project.
+
+Thanks to the projects this fork borrows from: [BAE Cuisine](https://github.com/rhaiza93/bae-cuisine) and
+[Camybrith Cooking](https://github.com/Tidusneo/camybrith-cooking) (both MIT) for reading recipe pages, and
+[davidcrte](https://github.com/davidcrte/MrCuisineVibeConnect) for the step-chaining rules. Details in
+[docs/PERSONAL.md](https://github.com/themaluxis/Toque/blob/personal/docs/PERSONAL.md#provenance).
+
 ## Supported robots
 
 | Robot | Label under the robot | Status | How to install |
