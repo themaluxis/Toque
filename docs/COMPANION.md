@@ -985,6 +985,23 @@ answers `405 method_not_allowed` and has no `readOnly`.
 
 Removes this phone from the robot. Reply `{"ok":true,"revision":…}`; the token is dead afterwards.
 
+### Browser page (`/web`, personal fork)
+
+`GET /web` serves one local page. Everything else is a `POST` with `X-Toque: 1` and an `Origin` equal to the
+`Host`. `POST /web/pair` takes the one-time secret of the web QR code or its six digits (five wrong tries close
+it) and returns a token for the browser only: it is refused on `/api`, and a phone's token is refused here.
+
+| Route | Needs | Does |
+|---|---|---|
+| `/web/state`, `/web/pause`, `/web/stop` | token; commands also need read-only off and a fresh ticket from `state` | follow, pause, stop. Never start, resume or adjust |
+| `/web/read/recipes`, `…/{id}`, `…/{id}/edit`, `…/{id}/image`, `/web/read/editor`, `/web/read/trash` | token | same answers as the `GET /api` routes of the same name |
+| `/web/write/recipes`, `…/{id}/edit`, `copy`, `notes`, `image`, `servings`, `favorite` | the *Manage my recipes* right (`Phone.recipes`), given on the robot | same bodies and checks as `/api` |
+| `/web/write/recipes/{id}/fork`, `…/{id}/trash`, `/web/write/trash/{id}/restore` | same right | save a conflicting draft as a new recipe; trash an own recipe (with its `version`); restore it |
+| `/web/write/import` `{"text"}`, `import/search` `{"query", "page"}`, `import/adapt`, `import/cancel`, `import/save` | same right | preview a link or pasted text, search the sites, ask the robot's personal AI, save. The draft stays on the robot for 30 minutes: the browser only sends its number |
+
+Without the right, a write answers `403 recipes_right`. The browser never receives an AI key and never decides
+whether a recipe is an AI one.
+
 ## 4. State (`StateWire`)
 
 ```json

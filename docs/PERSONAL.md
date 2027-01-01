@@ -8,16 +8,16 @@ Cette branche cible le Monsieur Cuisine Connect sous Android 6. La première ver
 - Si l’appli installée suit encore Toque officiel, [télécharger le premier APK personnel depuis GitHub](https://github.com/themaluxis/Toque/releases/latest) et l’installer une fois sur le Connect selon la procédure habituelle. Le canal personnel sera ensuite accessible depuis Toque. Vérifier la compatibilité du numéro de version et de la signature avant de remplacer une installation. Ne pas désinstaller l’appli pour résoudre un conflit de signature sans avoir sauvegardé les données.
 - Utiliser uniquement le fichier `Toque-personal-Connect-…apk` de la publication. Cette variante est incompatible avec le Smart.
 
-## Essayer un import Cookomix
+## Essayer un import
 
-Dans **Réglages → Recettes → Mes recettes**, choisir **Importer un lien Cookomix ou coller du texte**. Le même bouton figure dans une nouvelle recette vide. Coller l'adresse HTTPS finale d'une recette publique, de la forme `https://www.cookomix.com/recettes/nom-de-la-recette/`. Appuyer sur **Aperçu**. Le robot télécharge lui-même la page, sans compte Toque, sans jeton IA et sans en-tête d'identification Toque ajouté par l'importateur.
+Dans **Réglages → Recettes → Mes recettes**, choisir **Importer une recette du web ou coller du texte**. Le même bouton figure dans une nouvelle recette vide. Coller l'adresse HTTPS finale d'une recette publique, de la forme `https://www.cookomix.com/recettes/nom-de-la-recette/`. Appuyer sur **Aperçu**. Le robot télécharge lui-même la page, sans compte Toque, sans jeton IA et sans en-tête d'identification Toque ajouté par l'importateur.
 
 Si BAE fonctionne sur le même Connect, essayer exactement la même URL, au même moment et sur le même Wi-Fi. Relever le message affiché dans Toque.
 
 - Un code HTTP 3xx indique une redirection. Copier l'adresse finale après ouverture dans le navigateur. Les redirections ne sont pas suivies.
 - Un code 403 indique un refus du serveur ou d'un intermédiaire. Un 429 invite à attendre avant de réessayer.
 - En cas d'erreur TLS, vérifier la date du robot et la chaîne de certificats. En cas d'erreur réseau, vérifier le Wi-Fi et la résolution du nom.
-- Une page reçue sans recette lisible peut être dépourvue de données JSON-LD Recipe ou afficher une page intermédiaire. Les pages sont limitées à 3 Mio. Les photos sont facultatives et limitées au répertoire des médias de Cookomix.
+- Une page reçue sans recette lisible peut être dépourvue de données JSON-LD Recipe ou afficher une page intermédiaire. Les pages sont limitées à 3 Mio. Les photos sont facultatives et limitées aux adresses de photos du site de la recette.
 
 On peut coller directement le texte d'une recette Cookomix ou Yummix que l'on est autorisé à lire. Un exemple de contrôle hors ligne figure ci-dessous.
 
@@ -33,9 +33,9 @@ Cuire 5 min/Varoma/vitesse 1
 Servir
 ```
 
-Comparer chaque proposition avec l'original. Dans cet exemple, la première ligne propose une pesée, la deuxième un réglage à vérifier, et les deux dernières restent manuelles. « Vitesse cuillère » devient vitesse 1 en sens inverse, « vitesse pétrin » le programme Pétrir. « Varoma » devient le programme Vapeur seulement si une étape précédente pose le Varoma sur le bol et si au moins 500 g d'eau, de bouillon, de vin ou de bière y ont été pesés. Sinon l'étape reste manuelle, car la lame immobile laisserait brûler le contenu. Les expressions composées, vitesses fractionnaires, modes ambigus ou réglages incompatibles restent en texte. Aucune conversion automatique de turbo. Pas de pesée proposée pour un ingrédient mis dans un saladier, une casserole ou le Varoma. Vérifier aussi les portions, les quantités, le remplissage et l'accessoire. Les sections d'étapes sont aplaties et le texte collé peut nécessiter une correction des ingrédients.
+Comparer chaque proposition avec l'original. Dans cet exemple, la première ligne propose une pesée, la deuxième un réglage à vérifier, et les deux dernières restent manuelles. « Vitesse cuillère » devient vitesse 1 en sens inverse, « vitesse pétrin » le programme Pétrir. « Varoma » devient le programme Vapeur seulement si une étape précédente pose le Varoma sur le bol et si au moins 500 g d'eau, de bouillon, de vin ou de bière y ont été pesés. Sinon l'étape reste manuelle, car la lame immobile laisserait brûler le contenu. « Placez l'oignon dans le bol et hachez 5 s/vitesse 5 » devient deux étapes. Les autres expressions composées, vitesses fractionnaires, modes ambigus ou réglages incompatibles restent en texte. Aucune conversion automatique de turbo. Pas de pesée proposée pour un ingrédient mis dans un saladier, une casserole ou le Varoma. Vérifier aussi les portions, les quantités, le remplissage et l'accessoire. Les sections d'étapes sont aplaties et le texte collé peut nécessiter une correction des ingrédients.
 
-**Modifier** ouvre l'éditeur de Toque. Seul **Enregistrer** écrit la recette. Le lien figure dans les notes. Si le lien est déjà connu, choisir de conserver, de créer une copie ou de remplacer la recette. Pour du texte collé, la détection utilise le titre et les étapes. La photo cochée est récupérée après la sauvegarde. Tester une annulation, un doublon et une réouverture hors ligne. Un lien Yummix direct ou une page privée ne sont pas pris en charge.
+**Modifier** ouvre l'éditeur de Toque. Seul **Enregistrer** écrit la recette. Le lien figure dans les notes. Si le lien est déjà connu, choisir de conserver, de créer une copie ou de remplacer la recette. Pour du texte collé, la détection utilise le titre et les étapes. La photo cochée est récupérée après la sauvegarde. Tester une annulation, un doublon et une réouverture hors ligne. Une page privée n'est pas prise en charge. Les autres sites sont décrits dans *Importer depuis un site*.
 
 ## Contrôles ajoutés pendant la cuisson
 
