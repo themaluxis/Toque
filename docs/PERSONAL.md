@@ -46,6 +46,8 @@ Ils sont dans le processus machine et fonctionnent sans réseau, sans navigateur
 - **Eau avant vapeur.** Sous 300 g, ou sans poids fiable, Toque demande de vérifier l'eau sur le robot avant ce départ. La balance ne sait pas si elle pèse de l'eau. La notice demande 1 litre.
 - **Enchaînements.** Une étape attend un appui si elle chauffe plus que la précédente, accélère au-delà de la vitesse 3, change d'accessoire ou reste à vérifier, même si la confirmation des réglages importés est coupée. Règle et scénarios d'essai repris de [davidcrte, lot 2](https://github.com/davidcrte/MrCuisineVibeConnect/pull/2).
 
+Trois indicateurs de chauffe anormale sont **observés sans effet** : chauffe active sans demande pendant 8 s, dépassement de plus de 15 °C qui monte encore, bol à 150 °C pendant 2 s. Ils s'écrivent dans le journal (« observation, sans effet »). Les seuils viennent de [davidcrte](https://github.com/davidcrte/MrCuisineVibeConnect/commit/39cbb3f) et n'ont jamais été mesurés : ne pas provoquer de surchauffe pour les essayer.
+
 ## Utiliser le Raspberry
 
 1. Dans les réglages de l'assistant IA, activer **Traitement cloud**, qui autorise les requêtes réseau. Ouvrir **CLIProxyAPI · API personnelle**. Le Raspberry doit déjà proposer une API compatible Chat Completions.

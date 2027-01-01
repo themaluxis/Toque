@@ -65,6 +65,9 @@ class MachineLoop(
 
     init {
         controller.listener = { e -> onEvent(e) }
+        controller.heatObserver = { sign, t, wire ->
+            log("observation, sans effet : $sign, bol ${t.actualTemperature} °C, chauffe ${if (t.heaterOn) "active" else "coupée"}, consigne ${wire.operation} niveau ${wire.temperatureLevel}")
+        }
     }
 
     fun start() {

@@ -146,6 +146,10 @@ class MachineController(
 ) {
     var listener: ((MachineEvent) -> Unit)? = null
 
+    /** Chauffe anormale observée ([HeatWatch]) : à noter au journal, sans effet sur le pilotage. */
+    var heatObserver: ((HeatWatch.Sign, Telemetry, Setting) -> Unit)? = null
+    private val heatWatch = HeatWatch()
+
     /** Format des trames de la carte : fourni par la liaison à son ouverture ([onTransportUp]). */
     @Volatile var codec: BoardCodec = ConnectCodec
         private set
@@ -303,6 +307,7 @@ class MachineController(
         latestAtMs = now
         bladeMoving = !t.motorStopped || now - lastMotionAtMs < maxOf(stopSettleMs(), WEIGHT_SETTLE_MS)
         bowl.onSample(t, now)
+        for (sign in heatWatch.onSample(t, lastWire, now)) heatObserver?.invoke(sign, t, lastWire)
 
         val armSampleOk = if (codec.requiresCommandAck) stopAcked && t.motorStopped && !t.heaterOn && !t.errorDetected
             else t.motorStopped && !t.heaterOn

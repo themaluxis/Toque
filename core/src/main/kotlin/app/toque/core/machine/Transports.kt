@@ -97,6 +97,8 @@ class SimBoard(private val clock: Clock) {
     @Volatile var motorBitDropsOnStop = false
     /** Température mesurée imposée (°C, essais : préchauffage de la vapeur) ; null : celle de la simulation. */
     @Volatile var measuredC: Int? = null
+    /** Essais : la base signale la chauffe active quelle que soit la consigne. */
+    @Volatile var heaterStuck = false
     /** Octet d'état de la balance (2 : normale ; autre : surcharge ou indisponible). */
     @Volatile var scaleFlags = 0x02
 
@@ -145,7 +147,7 @@ class SimBoard(private val clock: Clock) {
         val r = ByteArray(Mcc.RX_SIZE)
         val commanded = op != Operation.STOP && speedLevel > 0 && !lidOpen && errorCode == 0
         val motor = if (motorBitDropsOnStop) commanded else rpm > 0.5 || commanded
-        val heat = heating()
+        val heat = heating() || heaterStuck
         val mode = when {
             motor && heat -> 1
             heat -> 2
