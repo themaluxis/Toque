@@ -3,7 +3,7 @@ package app.toque.core.companion
 import app.toque.core.ai.AiAdapt
 import app.toque.core.i18n.tr
 import app.toque.core.recipes.ConnectImport
-import app.toque.core.recipes.Cookomix
+import app.toque.core.recipes.RecipeSites
 import app.toque.core.recipes.Recipe
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -77,6 +77,7 @@ internal class WebPanel(private val hub: CompanionHub, private val api: Companio
             seg.size == 3 && seg[0] == "recipes" && seg[2] == "trash" -> json(r) { m -> done(hub.trashRecipe(seg[1], m["version"] as? String ?: "")) }
             seg.size == 3 && seg[0] == "trash" && seg[2] == "restore" -> done(hub.hostRef().restoreRecipe(seg[1]))
             seg == listOf("import") -> json(r) { m -> preview(phone, (m["text"] as? String).orEmpty().trim()) }
+            seg == listOf("import", "search") -> json(r) { m -> search((m["query"] as? String).orEmpty().trim(), (m["page"] as? Long ?: 1L).toInt()) }
             seg == listOf("import", "adapt") -> json(r) { m -> adapt(phone, m["draft"]) }
             seg == listOf("import", "cancel") -> json(r) { m -> find(phone, m["draft"])?.cancelled = true; done(null) }
             seg == listOf("import", "save") -> json(r) { m -> save(phone, m) }
@@ -111,11 +112,22 @@ internal class WebPanel(private val hub: CompanionHub, private val api: Companio
         try {
             val read = if (text.startsWith("http", ignoreCase = true)) hub.hostRef().readPage(text) else PageRead(ConnectImport.paste(text))
             val raw = read.recipe ?: return api.writeError(read.error ?: EditError.of(CommandResult.noAnswer()))
-            val d = newDraft(ConnectImport.draft(raw), raw.image?.takeIf { Cookomix.photoUrl(it) != null })
+            val d = newDraft(ConnectImport.draft(raw), raw.image?.takeIf { RecipeSites.photoUrl(it) != null })
             drafts[phone.id] = listOf(d)
             return show(d)
         } catch (e: IllegalArgumentException) {
             return ApiError.response(422, "unreadable", tr("Import impossible. Vérifiez le lien ou collez le texte."))
+        } finally {
+            importing.set(false)
+        }
+    }
+
+    private fun search(query: String, page: Int): HttpResponse {
+        if (query.length !in 2..80 || page !in 1..50) return ApiError.response(400, "bad_request", tr("Cherchez avec 2 à 80 caractères"))
+        if (!importing.compareAndSet(false, true)) return ApiError.response(409, "busy", tr("Un import est déjà en cours"))
+        try {
+            val s = hub.hostRef().searchSites(query, page) ?: return ApiError.response(409, "unsupported", tr("Le robot ne lit pas les pages de recettes"))
+            return HttpResponse.json(200, mapOf("hits" to s.hits.map { mapOf("site" to it.site, "title" to it.title, "url" to it.url) }, "errors" to s.errors, "more" to s.more))
         } finally {
             importing.set(false)
         }

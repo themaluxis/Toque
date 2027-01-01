@@ -207,9 +207,18 @@ function trash(){return open(async()=>{
 // ---------------------------------------------------------------- import
 function importer(){return open(()=>{
   const text=h('textarea',{rows:8,maxLength:64000}), out=h('div')
-  const go=btn('Aperçu',()=>act(go,async()=>{out.replaceChildren();preview(out,await api('write/import',{text:text.value},60000))}),'')
-  return [btn('Retour',list),h('h2',{},'Importer'),h('p',{},'Un aperçu n’enregistre rien.'),field('Lien d’une recette, ou texte avec titre, ingrédients et étapes',text),go,out]
+  const go=btn('Aperçu ou recherche',()=>act(go,async()=>{const t=text.value.trim();out.replaceChildren()
+    if(/^http/i.test(t)||t.includes('\n'))preview(out,await api('write/import',{text:t},60000));else await sites(out,t,1)}),'')
+  return [btn('Retour',list),h('h2',{},'Importer'),h('p',{},'Un aperçu n’enregistre rien.'),field('Lien d’une recette, quelques mots à chercher, ou texte avec titre, ingrédients et étapes',text),h('p',{className:'soft'},'Liens lus : Cookomix, Yummix, Marmiton, 750g, CuisineAZ. Recherche : les trois premiers.'),go,out]
 })}
+async function sites(out,query,page){
+  const d=await api('write/import/search',{query,page},60000)
+  out.append(...d.errors.map(e=>h('p',{className:'soft'},e)),
+    ...d.hits.map(x=>h('div',{className:'card'},h('strong',{},x.title),h('p',{className:'soft'},x.site),
+      btn('Voir',e=>act(e.target,async()=>{const p=await api('write/import',{text:x.url},60000);const back=[...out.childNodes];preview(out,p);out.prepend(btn('Retour aux résultats',()=>out.replaceChildren(...back)));scrollTo(0,0)})))))
+  if(!d.hits.length)out.append(h('p',{},'Aucune recette trouvée.'))
+  if(d.more){const b=btn('Plus de résultats',()=>act(b,async()=>{await sites(out,query,page+1);b.remove()}));out.append(b)}
+}
 function preview(out,d){
   const r=d.recipe, title=h('input',{value:r.title,maxLength:200}), photo=h('input',{type:'checkbox'})
   const save=mode=>async e=>{let made

@@ -3,7 +3,7 @@ package app.toque.core.companion
 import app.toque.core.i18n.tr
 import app.toque.core.machine.JobSpec
 import app.toque.core.machine.Verdict
-import app.toque.core.recipes.Cookomix
+import app.toque.core.recipes.RecipeSites
 import app.toque.core.recipes.Portions
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.RecipeChip
@@ -69,7 +69,10 @@ data class CatalogQuery(val text: String = "", val filter: CatalogFilter = Catal
 class ImageData(val bytes: ByteArray, val contentType: String)
 
 /** Une page de recette lue par le robot, ou pourquoi elle ne l'est pas. */
-class PageRead(val recipe: Cookomix.Imported? = null, val error: EditError? = null)
+class PageRead(val recipe: RecipeSites.Imported? = null, val error: EditError? = null)
+
+/** Des recettes trouvées sur les sites : des liens à lire, rien n'est copié. [errors] : une phrase par site en panne. */
+class SiteSearch(val hits: List<RecipeSites.Hit>, val errors: List<String> = emptyList(), val more: Boolean = false)
 
 /** L'adaptation proposée par l'IA, ou pourquoi il n'y en a pas. */
 class AdaptRead(val proposal: app.toque.core.ai.AiAdapt.Proposal? = null, val error: EditError? = null)
@@ -239,6 +242,9 @@ interface CompanionHost {
     /** Lit la recette à l'adresse [url] d'un site pris en charge. Rien n'est enregistré. */
     fun readPage(url: String): PageRead =
         PageRead(error = EditError(409, "unsupported", tr("Le robot ne lit pas les pages de recettes")))
+
+    /** Cherche [query] sur les sites dont le robot sait lire les pages. null : le robot ne cherche pas. */
+    fun searchSites(query: String, page: Int): SiteSearch? = null
 
     /**
      * Fait adapter les étapes ambiguës de [draft] par l'IA personnelle du robot. Rien n'est enregistré.

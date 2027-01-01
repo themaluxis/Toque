@@ -58,6 +58,8 @@ class WebRecipesTest {
         override fun writeRecipe(id: String, decide: (Recipe?, Boolean) -> RecipeWrite) =
             decide(get(id), false).also { w -> w.saved?.let { put(it) } }
         override fun readPage(url: String) = page
+        var found: SiteSearch? = null
+        override fun searchSites(query: String, page: Int) = found
         var ai: (Recipe) -> AdaptRead = { AdaptRead(error = EditError(422, "ai", "IA injoignable")) }
         override fun adaptRecipe(draft: Recipe, cancelled: () -> Boolean) = ai(draft)
         override fun trashRecipe(id: String, decide: (Recipe?, Boolean) -> EditError?): EditError? =
@@ -116,6 +118,17 @@ class WebRecipesTest {
         assertNull(hub.pairing.pairWeb(offer.code).token)
     }
 
+    @Test fun searchingTheSitesNeedsTheRightAndCopiesNothing() {
+        host.found = SiteSearch(listOf(RecipeSites.Hit("Yummix", "Riz", "https://yummix.fr/riz-thermomix/")), listOf("Marmiton : HTTP 500"), true)
+        assertEquals("recipes_right", code(post("/web/write/import/search", mapOf("query" to "riz"))))
+        hub.setPhoneRecipes(me.id, true)
+        for (bad in listOf(mapOf("query" to "r"), mapOf("query" to "r".repeat(81)), mapOf("query" to "riz", "page" to 0)))
+            assertEquals(400, post("/web/write/import/search", bad).status)
+        val s = json(post("/web/write/import/search", mapOf("query" to "riz", "page" to 2)))
+        assertEquals(listOf(1, 1, true), listOf((s["hits"] as List<*>).size, (s["errors"] as List<*>).size, s["more"]))
+        assertTrue(host.stored.isEmpty())
+    }
+
     @Test fun anAdaptationIsAskedThenReadThenSavedAndStaysAi() {
         hub.setPhoneRecipes(me.id, true)
         val d = json(post("/web/write/import", mapOf("text" to "Riz\nIngrédients\n200 g riz\nÉtapes\nCuire le riz à feu doux\nServir")))
@@ -161,7 +174,7 @@ class WebRecipesTest {
 
     @Test fun anImportIsPreviewedThenKeptCopiedOrReplaced() {
         hub.setPhoneRecipes(me.id, true)
-        host.page = PageRead(Cookomix.Imported("Risotto", 4, 30, listOf("200 g riz"), listOf("5 min/100°C/vitesse 1", "Servir"), null, "https://www.cookomix.com/recettes/risotto/"))
+        host.page = PageRead(RecipeSites.Imported("Risotto", 4, 30, listOf("200 g riz"), listOf("5 min/100°C/vitesse 1", "Servir"), null, "https://www.cookomix.com/recettes/risotto/"))
         fun preview() = json(post("/web/write/import", mapOf("text" to "https://www.cookomix.com/recettes/risotto/")))
         val first = preview()
         assertTrue("un aperçu n'enregistre rien", host.stored.isEmpty())

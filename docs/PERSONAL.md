@@ -74,10 +74,29 @@ L'onglet **Recettes** de la même page cherche, filtre et montre les recettes, a
 
 - **Modifier.** Une recette personnelle se modifie en place. Les autres passent par **Ma version**, une copie que les synchronisations ne touchent pas. Un réglage nouveau ou changé est à vérifier sur le robot avant son premier lancement.
 - **Conflit.** Si la recette a changé entre-temps, rien n'est écrasé. Le brouillon reste dans le navigateur et peut être enregistré à part. Une recette en cuisson ou ouverte sur le robot refuse l'écriture.
-- **Importer.** Un lien Cookomix ou un texte collé donne un aperçu, sans rien enregistrer. Si la recette existe déjà, choisir de conserver, copier ou remplacer. C'est le robot qui lit la page, sans aucun identifiant.
+- **Importer.** Un lien ou un texte collé donne un aperçu, sans rien enregistrer. Si la recette existe déjà, choisir de conserver, copier ou remplacer. C'est le robot qui lit la page, sans aucun identifiant. Voir les sites lus plus bas.
 - **Corbeille.** Elle accepte seulement les recettes personnelles et se restaure avec note, favori et photo. Une suppression faite sur l'écran du robot reste définitive.
 
 Pour essayer la page sans robot : `bash gradlew :core:companionDemo --console=plain`, puis les commandes `web` et `web-recipes`.
+
+## Importer depuis un site
+
+Le même champ accepte un lien, un texte collé ou quelques mots à chercher, sur le robot et dans le navigateur.
+
+| Site | Lien | Recherche |
+|---|---|---|
+| Cookomix, Yummix | oui, avec les réglages Thermomix | oui, page par page |
+| Marmiton | oui | première page seulement, son robots.txt ferme les suivantes |
+| 750g, CuisineAZ | oui | non, leur robots.txt la ferme |
+| Espace Recettes Thermomix | non, le site renvoie vers une page d'information Vorwerk | non |
+| Autres | coller le texte | |
+
+Essais du 1er janvier 2027 : deux à quatre recettes publiques par site, avec leur photo. Un site peut changer ses pages : coller le texte reste toujours possible.
+
+- Une recherche envoie les mots tapés aux sites concernés. Un résultat n'est qu'un lien : rien n'est copié avant **Enregistrer**. L'adresse d'origine reste dans les notes.
+- Seules les pages de recette et les photos de ces sites sont lues, en HTTPS, sans redirection, avec une taille et un délai limités. Aucun script de la page n'est exécuté.
+- Les réglages écrits en entier sont reconnus (durée, température, vitesse, sens inverse, pétrin, cuillère ou mijotage). Cuillère et mijotage donnent vitesse 1 en sens inverse. Quand la recette fait insérer le fouet, ses limites s'appliquent jusqu'à son retrait.
+- Panier, Varoma sans eau pesée, four, poêle, « feu doux », vitesses décimales et réglages doubles restent manuels.
 
 ## Adapter une recette importée avec l'IA
 
@@ -157,4 +176,5 @@ Relever sur le même Connect avec le même catalogue le temps de démarrage à f
 
 - Lecture JSON-LD adaptée de [BAE Cuisine](https://github.com/rhaiza93/bae-cuisine/tree/6c9b6c1e6401c2e0b6f551b0bba3ddf7ca95c764), [licence MIT](cook0-LICENSE.txt).
 - Découpage du texte adapté de [Camybrith Cooking](https://github.com/Tidusneo/camybrith-cooking/tree/99b4ebcf070a912648e7a08b48f663c6b04b4fd3), [licence MIT](camy-LICENSE.txt).
+- Lecture des sections, des phrases et des variantes « (TM31 : …) » adaptée de `WebRecipe.kt` du même dépôt Camybrith Cooking, même licence. Les notations ont été comparées aux tests Cookomix de [scaule/camybrith-cooking](https://github.com/scaule/camybrith-cooking), sans reprise de code.
 - [MonsieurCuisineCustom](https://github.com/MennelSari/MonsieurCuisineCustom/tree/2c909bf30d2b18e7f73195cf721eb01ba5530649) étudié pour le parcours d'import. Les limitations et les contrôles du Connect proviennent des profils de Toque.

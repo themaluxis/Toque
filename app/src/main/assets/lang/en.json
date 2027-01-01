@@ -1,10 +1,10 @@
 {
   "Réglage importé à vérifier sur le Connect.": "Check the imported setting on the Connect.",
   "Scannez le QR code avec l’appareil photo et ouvrez le lien dans le navigateur.": "Scan the QR code with the camera and open the link in your browser.",
-  "Cookomix est inaccessible. Vérifiez le Wi-Fi ou collez le texte.": "Cookomix is unreachable. Check Wi-Fi or paste the text.",
+  "Le site est inaccessible. Vérifiez le Wi-Fi ou collez le texte.": "The site cannot be reached. Check the Wi-Fi or paste the text.",
   "Connexion sécurisée impossible. Vérifiez la date du robot et le certificat.": "Secure connection failed. Check the robot’s date and certificate.",
   "Page reçue sans recette lisible. Collez le texte.": "Page received without a readable recipe. Paste the text.",
-  "Cookomix a répondu HTTP %d. Vérifiez le lien final ou collez le texte.": "Cookomix returned HTTP %d. Check the final link or paste the text.",
+  "Le site a répondu HTTP %d. Vérifiez le lien final ou collez le texte.": "The site answered HTTP %d. Check the final link or paste the text.",
   "Avancer après pesée stable": "Advance after stable weighing",
   "Modifier": "Edit",
   "Remplacer": "Replace",
@@ -14,8 +14,8 @@
   "Aperçu": "Preview",
   "Télécharger la photo après enregistrement": "Download photo after saving",
   "Import impossible. Vérifiez le lien ou collez le texte.": "Import failed. Check the link or paste the text.",
-  "Lien Cookomix ou texte avec titre, ingrédients et étapes": "Cookomix link or text with title, ingredients and steps",
-  "Importer un lien Cookomix ou coller du texte": "Import a Cookomix link or paste text",
+  "Lien, mots à chercher, ou texte avec titre, ingrédients et étapes": "Link, words to search for, or text with title, ingredients and steps",
+  "Importer une recette du web ou coller du texte": "Import a recipe from the web or paste text",
   "Supprimer la clé": "Delete key",
   "Enregistrer et tester les modèles": "Save and check models",
   "Vérifiez l’adresse, le modèle et la clé.": "Check the address, model and key.",
@@ -1506,5 +1506,9 @@
   "Étape %d : l'IA a changé une quantité.": "Step %d: the AI changed a quantity.",
   "Étape %d : l'IA propose de mixer, le texte ne le demande pas.": "Step %d: the AI suggests blending, the text does not ask for it.",
   "Texte d'origine des étapes adaptées :": "Original text of the adapted steps:",
-  "L'IA personnelle n'est pas réglée sur ce robot": "The personal AI is not set up on this robot"
+  "L'IA personnelle n'est pas réglée sur ce robot": "The personal AI is not set up on this robot",
+  "Sites lus : %s": "Sites supported: %s",
+  "Cherchez avec 2 à 80 caractères": "Search with 2 to 80 characters",
+  "Aucune recette trouvée": "No recipe found",
+  "Plus de résultats": "More results"
 }

@@ -439,6 +439,8 @@ class RobotHost(
         PageRead(error = EditError(422, "unreadable", PageFetch.message(e)))
     }
 
+    override fun searchSites(query: String, page: Int) = PageFetch.search(app, query, page)
+
     override fun adaptRecipe(draft: Recipe, cancelled: () -> Boolean): AdaptRead {
         val done = java.util.concurrent.LinkedBlockingQueue<AdaptRead>()
         val task = AiClient.adapt(app, draft) { r ->

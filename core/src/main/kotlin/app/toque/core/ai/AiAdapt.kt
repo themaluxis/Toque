@@ -17,10 +17,10 @@ object AiAdapt {
     class Change(val from: Int, val original: String, val steps: List<Step>, val reasons: List<String>)
     class Proposal(val recipe: Recipe, val changes: List<Change>)
 
-    private val asks = Regex("""(?i)\d\s*(?:min|mn|sec|s\b|h\b|°)|vitesse|\bvit\b|varoma|turbo|inverse|\b(?:mix|hach|broy|pulv|râp|rap[eé]|moud|mélang|melang|incorpor|remu|pétri|petri|malax|cuire|cui[st]|cuisson|chauff|mijot|bouill|ébulli|ebulli|reven|rissol|fondre|dor[eé]|batt|fouett|émuls|emuls|mont[eé]|puré|puree)""")
+    private val asks = Regex("""(?i)\d\s*(?:min|mn|sec|s\b|h\b|°)|vitesse|\bvit\b|varoma|turbo|inverse|\b(?:(?:mix|hach|broy|pulv|râp)(?!\p{L}*ée?s?\b)|rape[rz]|moud|mélang|melang|incorpor|remu|pétri|petri|malax|cuire|cui[st]|cuisson|chauff|mijot|bouill(?!on)|ébulli|ebulli|reven|rissol|fondre|dor[eé]|batt|fouett|émuls|emuls|mont[eé]|puré|puree)""")
     /** Hors du robot : reste à la main, l'IA ne le voit pas. */
     private val elsewhere = Regex("""(?i)\b(?:four|enfourne[rz]?|préchauffe[rz]?|poêle|poele|grill?|plancha|barbecue|friteuse|micro-?ondes?|réfrigérateur|frigo|congélateur|sous-vide)\b""")
-    private val blends = Regex("""(?i)\b(?:mix|hach|broy|pulv|râp|rap[eé]|moud|émuls|emuls|batt|fouett|concass|turbo|neige|chantilly)|puré|puree|\bvit(?:esse)?\.?\s*(?:[4-9]|10)\b""")
+    private val blends = Regex("""(?i)\b(?:(?:mix|hach|broy|pulv|râp|émuls|emuls|fouett|concass)(?!\p{L}*ée?s?\b)|rape[rz]|moud|batt(?!u)|turbo|neige|chantilly)|en purée|en puree|\bvit(?:esse)?\.?\s*(?:[4-9]|10)\b""")
     private val quantity = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*(?:(?:g|kg|mg|ml|cl|dl|l|grammes?|litres?)\b|c\.|cuill)""")
 
     /** Étapes sans réglage reconnu où la recette demande pourtant quelque chose que le robot sait peut-être faire. */

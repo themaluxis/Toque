@@ -198,7 +198,7 @@ class RecipeEditScreen(
         val left = Ui.vertical(c)
         val form = Ui.vertical(c)
         if (isNew && start.title.isBlank() && start.steps.isEmpty() && a.prefs.robot === RobotProfiles.MC_CONNECT)
-            form.addView(Ui.button(c, tr("Importer un lien Cookomix ou coller du texte"), Ui.Style.SECONDARY, height = 48, textSize = 16f) {
+            form.addView(Ui.button(c, tr("Importer une recette du web ou coller du texte"), Ui.Style.SECONDARY, height = 48, textSize = 16f) {
                 if (!dirty) a.replace(ImportScreen(a)) else a.toast(tr("Enregistrer"), Ui.WARN)
             })
         if (draft.aiAssisted) form.addView(Ui.text(c, tr("Générée par IA") + " · " + tr("Vérifiez la recette IA"),

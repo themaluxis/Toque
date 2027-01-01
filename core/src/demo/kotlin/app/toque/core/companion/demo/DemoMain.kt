@@ -10,6 +10,8 @@ import app.toque.core.companion.CompanionHub
 import app.toque.core.companion.CompanionStore
 import app.toque.core.companion.CookSession
 import app.toque.core.companion.AdaptRead
+import app.toque.core.companion.SiteSearch
+import app.toque.core.companion.PageRead
 import app.toque.core.companion.EditError
 import app.toque.core.companion.HttpHandler
 import app.toque.core.companion.HttpRequest
@@ -197,6 +199,12 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
         override fun writeNotes(id: String, notes: String): EditError? { mine.computeIfPresent(id) { _, r -> r.copy(notes = notes) }; return null }
         @Synchronized override fun trashRecipe(id: String, decide: (Recipe?, Boolean) -> EditError?): EditError? =
             decide(find(id), false) ?: run { mine.remove(id)?.let { trash[id] = it }; reindex(); null }
+        override fun searchSites(query: String, page: Int) = SiteSearch(List(3) { i ->
+            app.toque.core.recipes.RecipeSites.Hit("Yummix", "$query d'essai ${3 * page + i - 2}", "https://yummix.fr/essai-$page-$i-thermomix/") },
+            if (page == 1) listOf("Marmiton : Le site est inaccessible. Vérifiez le Wi-Fi ou collez le texte.") else emptyList(), page < 2)
+        override fun readPage(url: String) = PageRead(app.toque.core.recipes.RecipeSites.Imported("Recette d'essai", 4, 20, listOf("200 g riz"),
+            listOf("Ajoutez 200 g de riz et remuez 1 min/vitesse 1", "Servir"), null, url))
+
         /** Une IA feinte : la même réponse pour chaque étape, relue par le vrai contrôle. */
         override fun adaptRecipe(draft: Recipe, cancelled: () -> Boolean): AdaptRead = try {
             AdaptRead(app.toque.core.ai.AiAdapt.parse(app.toque.core.json.Json.write(mapOf("steps" to app.toque.core.ai.AiAdapt.unclear(draft).map { i ->

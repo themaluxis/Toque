@@ -6,17 +6,34 @@ import java.util.UUID
 
 /** Aucune approximation de vitesse, température ou accessoire. Une ligne ambiguë reste manuelle. */
 object ConnectImport {
-    private val setting = Regex("""(?i)^(?:(?:mélanger|mixer|cuire|chauffer|remuer|rissoler|pulvériser|pétrir|pétrin|malaxer||⌁)\s*(?:pendant\s+)?/?\s*)?(?:(\d{1,3})\s*(?:min(?:utes?)?|mn)\b\s*)?(?:(\d{1,4})\s*(?:sec(?:ondes?)?|s)\b\s*)?(?:[/ ,à]*(\d{2,3})\s*(?:°\s*c?|degrés))?(?:[/ ,]*(sens inverse|inverse|⟲|))?(?:[/ ,]*(?:vit(?:esse)?\.?)\s*(\d{1,2}|cuill[eè]re|pétrin))?\.?$""")
-    private val weigh = Regex("""(?i)^(?:ajouter|peser|mettre|verser)\s+(\d{1,4})\s*(?:g|grammes?)\s+(.+)$""")
-    private val knead = Regex("""(?i)^(pétrir|pétrin|malaxer||⌁)""")
+    private const val VERB = "(?:(?:mélang|mix|chauff|remu|rissol|pulvéris|malax|râp|hach|nacr|programm)e[rz]|réglez|cuire|cuisez|pétrir|pétrissez|pétrin||⌁|" +
+        "(?:faites|faire|laissez|laisser)\\s+(?:cuire|chauffer|blondir|réduire|revenir|rissoler|dorer|suer|fondre|mijoter))"
+    private val setting = Regex("""(?i)^(?:$VERB\s*(?:pendant\s+)?/?\s*)?(?:(\d{1,3})\s*(?:min(?:utes?)?|mn)\b\s*)?(?:(\d{1,4})\s*(?:sec(?:ondes?)?|s)\b\s*)?(?:[/ ,à]*(\d{2,3})\s*(?:°\s*c?|degrés))?(?:[/ ,]*(sens inverse|inverse|⟲|))?(?:[/ ,]*(?:vit(?:esse)?\.?)\s*(\d{1,2}|cuill[eè]re|mijotage|pétrin))?(?:,?\s*(?:sans|avec)\s+(?:le\s+)?gobelet(?:\s+ou\s+sur-couvercle)?)?\.?$""")
+    private val weigh = Regex("""(?i)^(?:(?:ajoute|pese|verse|place)[rz]|pesez|mettre|mettez)\s+(\d{1,4})\s*(?:g|grammes?)\s+(.+?)(?:\s+dans le bol(?:\s+du thermomix)?)?\.?$""")
+    private val knead = Regex("""(?i)^(pétrir|pétrissez|pétrin|malaxe[rz]||⌁)""")
 
     /** « 25 min/Varoma/vitesse 1 » : la vitesse écrite ne compte pas, le programme Vapeur garde la lame immobile. */
-    private val steam = Regex("""(?i)^(?:cuire|chauffer)?\s*(\d{1,3})\s*(?:min(?:utes?)?|mn)\s*/\s*varoma\s*(?:/\s*vit(?:esse)?\.?\s*(?:\d{1,2}|cuill[eè]re)\s*)?\.?$""")
+    private val steam = Regex("""(?i)^(?:$VERB)?\s*(\d{1,3})\s*(?:min(?:utes?)?|mn)\s*/\s*varoma\s*(?:/\s*vit(?:esse)?\.?\s*(?:\d{1,2}|cuill[eè]re|mijotage)\s*)?\.?$""")
     /** Le panier Varoma posé sur le bol, ou retiré. « /Varoma/ » dans un réglage n'est qu'une température. */
     private val varomaOn = Regex("""(?i)\b(?:ajoute[rz]|mett(?:re|ez)|place[rz]|pose[rz]|dispose[rz]|installe[rz])\b[^/]*\bvaroma\b""")
     private val varomaOff = Regex("""(?i)\b(?:retire[rz]|enleve[rz]|enlève|sans)\b[^/]*\bvaroma\b""")
     /** Pesé ailleurs que dans le bol : la balance du robot n'y peut rien. */
     private val elsewhere = Regex("""(?i)\b(?:récipient|saladier|casserole|poêle|assiettes?|plat|varoma|plan de travail)\b""")
+
+    private val whiskOn = Regex("""(?i)\b(?:ins[ée]re[rz]|mettre|mettez|installe[rz]|place[rz]|ajoute[rz]|fixe[rz])\b.*\bfouet\b""")
+    private val whiskOff = Regex("""(?i)\b(?:retire[rz]|enl[eè]ve[rz]|[oô]te[rz]|sans)\b.*\bfouet\b""")
+    private val basket = Regex("""(?i)\b(?:vapeur|panier|varoma)\b""")
+    private val timed = Regex("""(?i)\d\s*(?:min|mn|sec|s\b|°)|\bvit(?:esse)?\b""")
+    private val link = Regex("""(?:,\s*)?\s(?:et|puis)\s+""")
+
+    /** « Placez l'oignon dans le bol et hachez 5 s/vitesse 5 » : l'action, puis son réglage. Jamais deux réglages, ni une cuisson au panier. */
+    private fun split(line: String): List<String> {
+        val cut = link.findAll(line).lastOrNull() ?: return listOf(line)
+        val head = line.substring(0, cut.range.first)
+        val tail = line.substring(cut.range.last + 1)
+        return if (timed.containsMatchIn(head) || basket.containsMatchIn(head) || convert(tail).machine == null) listOf(line)
+            else listOf(head, tail.replaceFirstChar { it.uppercase() })
+    }
 
     private val liquid = Regex("""(?i)^(?:d['’]\s*|de\s+|du\s+)?(?:eau|bouillon|vin|bière)\b""")
     private val emptied = Regex("""(?i)\b(?:transvase[rz]|vide[rz])\b""")
@@ -31,11 +48,19 @@ object ConnectImport {
     fun convertAll(lines: List<String>): List<Step> {
         var mounted = false
         var water = 0
-        return lines.map { line ->
+        var whisk = false
+        return lines.flatMap(::split).map { line ->
             if (emptied.containsMatchIn(line)) water = 0
             if (varomaOff.containsMatchIn(line)) mounted = false
             else if (varomaOn.containsMatchIn(line)) mounted = true
-            convert(line, mounted && water >= STEAM_WATER_G).also { step ->
+            if (whiskOff.containsMatchIn(line)) whisk = false else if (whiskOn.containsMatchIn(line)) whisk = true
+            convert(line, mounted && water >= STEAM_WATER_G).let { step ->
+                // Fouet monté : mêmes valeurs avec ses limites, sinon l'étape reste manuelle.
+                val m = step.machine
+                if (!whisk || m == null) step
+                else if (m.program != StepProgram.MANUAL) Step(step.text)
+                else checked(step.text, m.copy(accessory = app.toque.core.machine.Accessory.WHISK))
+            }.also { step ->
                 step.weigh?.let { if (liquid.containsMatchIn(it.label)) water += it.grams }
             }
         }
@@ -80,13 +105,13 @@ object ConnectImport {
         return Step(text, m, needsReview = true, reviewAlone = true)
     }
 
-    fun paste(text: String): Cookomix.Imported {
+    fun paste(text: String): RecipeSites.Imported {
         require(text.length <= 64000)
         val p = PastedText.parse(text)
-        return Cookomix.Imported(p.title, p.servings, 0, p.ingredients, p.steps, null, "")
+        return RecipeSites.Imported(p.title, p.servings, 0, p.ingredients, p.steps, null, "")
     }
 
-    fun draft(data: Cookomix.Imported): Recipe {
+    fun draft(data: RecipeSites.Imported): Recipe {
         require(data.steps.size in 1..200 && data.ingredients.size <= 300)
         val id = data.source.ifEmpty { data.title.trim().lowercase() + data.steps.joinToString("\n") }
         val items = data.ingredients.mapNotNull(UserRecipes::ingredient)

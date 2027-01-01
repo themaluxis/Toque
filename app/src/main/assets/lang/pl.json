@@ -1,10 +1,10 @@
 {
   "Réglage importé à vérifier sur le Connect.": "Sprawdź zaimportowane ustawienie na urządzeniu Connect.",
   "Scannez le QR code avec l’appareil photo et ouvrez le lien dans le navigateur.": "Zeskanuj kod QR aparatem i otwórz link w przeglądarce.",
-  "Cookomix est inaccessible. Vérifiez le Wi-Fi ou collez le texte.": "Cookomix jest niedostępny. Sprawdź Wi-Fi lub wklej tekst.",
+  "Le site est inaccessible. Vérifiez le Wi-Fi ou collez le texte.": "Strona jest niedostępna. Sprawdź Wi-Fi lub wklej tekst.",
   "Connexion sécurisée impossible. Vérifiez la date du robot et le certificat.": "Nie udało się nawiązać bezpiecznego połączenia. Sprawdź datę robota i certyfikat.",
   "Page reçue sans recette lisible. Collez le texte.": "Strona nie zawiera czytelnego przepisu. Wklej tekst.",
-  "Cookomix a répondu HTTP %d. Vérifiez le lien final ou collez le texte.": "Cookomix zwrócił HTTP %d. Sprawdź docelowy link lub wklej tekst.",
+  "Le site a répondu HTTP %d. Vérifiez le lien final ou collez le texte.": "Strona odpowiedziała HTTP %d. Sprawdź końcowy link lub wklej tekst.",
   "Avancer après pesée stable": "Przejdź dalej po ustabilizowaniu wagi",
   "Modifier": "Edytuj",
   "Remplacer": "Zastąp",
@@ -14,8 +14,8 @@
   "Aperçu": "Podgląd",
   "Télécharger la photo après enregistrement": "Pobierz zdjęcie po zapisaniu",
   "Import impossible. Vérifiez le lien ou collez le texte.": "Błąd importu. Sprawdź link lub wklej tekst.",
-  "Lien Cookomix ou texte avec titre, ingrédients et étapes": "Link Cookomix lub tekst z tytułem, składnikami i krokami",
-  "Importer un lien Cookomix ou coller du texte": "Importuj link Cookomix lub wklej tekst",
+  "Lien, mots à chercher, ou texte avec titre, ingrédients et étapes": "Link, słowa do wyszukania albo tekst z tytułem, składnikami i krokami",
+  "Importer une recette du web ou coller du texte": "Importuj przepis z internetu lub wklej tekst",
   "Supprimer la clé": "Usuń klucz",
   "Enregistrer et tester les modèles": "Zapisz i sprawdź modele",
   "Vérifiez l’adresse, le modèle et la clé.": "Sprawdź adres, model i klucz.",
@@ -1506,5 +1506,9 @@
   "Étape %d : l'IA a changé une quantité.": "Krok %d: AI zmieniła ilość.",
   "Étape %d : l'IA propose de mixer, le texte ne le demande pas.": "Krok %d: AI proponuje miksowanie, tekst tego nie wymaga.",
   "Texte d'origine des étapes adaptées :": "Oryginalny tekst dostosowanych kroków:",
-  "L'IA personnelle n'est pas réglée sur ce robot": "Osobista AI nie jest skonfigurowana na tym robocie"
+  "L'IA personnelle n'est pas réglée sur ce robot": "Osobista AI nie jest skonfigurowana na tym robocie",
+  "Sites lus : %s": "Obsługiwane strony: %s",
+  "Cherchez avec 2 à 80 caractères": "Wpisz od 2 do 80 znaków",
+  "Aucune recette trouvée": "Nie znaleziono przepisu",
+  "Plus de résultats": "Więcej wyników"
 }

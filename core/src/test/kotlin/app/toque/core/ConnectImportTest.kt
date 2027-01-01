@@ -7,12 +7,12 @@ import org.junit.Test
 class ConnectImportTest {
     @Test fun page() {
         val page = """<script type="application/ld+json">{"@graph":[{"@type":"Recipe","name":"Soupe","recipeIngredient":["Sel - 1/2 gramme"],"recipeInstructions":[{"name":"Bouillon","itemListElement":[{"text":"Cuire 5 min/100°C/vitesse 1"}]}]}]}</script>"""
-        val r = ConnectImport.draft(Cookomix.parse(page,"https://www.cookomix.com/recettes/test/")!!)
+        val r = ConnectImport.draft(RecipeSites.parse(page,"https://www.cookomix.com/recettes/test/")!!)
         assertEquals("Bouillon", r.steps.first().text)
         assertEquals(300, r.steps.last().machine!!.seconds)
         assertTrue(r.steps.last().needsReview && r.steps.last().reviewAlone)
         assertTrue(r.allIngredients.first().display.contains("1/2"))
-        assertNull(Cookomix.normalize("https://www.cookomix.com@localhost/recettes/test/"))
+        assertNull(RecipeSites.normalize("https://www.cookomix.com@localhost/recettes/test/"))
     }
 
     @Test fun paste() {
@@ -23,9 +23,9 @@ class ConnectImportTest {
     }
 
     @Test fun offlineRoundTripKeepsUnsupportedStepsManual() {
-        val link = Cookomix.normalize("https://cookomix.com/recettes/test?src=share#tab")!!
+        val link = RecipeSites.normalize("https://cookomix.com/recettes/test?src=share#tab")!!
         assertEquals("https://www.cookomix.com/recettes/test/", link)
-        val raw = Cookomix.Imported("Test", 2, 15, listOf("1,5 kg de pommes"),
+        val raw = RecipeSites.Imported("Test", 2, 15, listOf("1,5 kg de pommes"),
             listOf("Ajouter 100 g de pommes", "Mixer 10 s/vit. 3", "5 min/Varoma/vitesse 1"), null, link)
         val draft = ConnectImport.draft(raw)
         assertEquals(draft.id, ConnectImport.draft(raw.copy(title = "Autre titre")).id)
@@ -84,9 +84,9 @@ class ConnectImportTest {
 
     @Test fun photoAddress() {
         val base = "https://www.cookomix.com/wp-content/uploads/2017/01/"
-        assertEquals(base + "effiloch%C3%A9-800x600.jpg", Cookomix.photoUrl(base + "effiloché-800x600.jpg"))
-        assertEquals(base + "riz.jpg", Cookomix.photoUrl(base + "riz.jpg"))
-        assertNull(Cookomix.photoUrl("https://example.org/wp-content/uploads/riz.jpg"))
-        assertNull(Cookomix.photoUrl(base + "riz.jpg?x=1"))
+        assertEquals(base + "effiloch%C3%A9-800x600.jpg", RecipeSites.photoUrl(base + "effiloché-800x600.jpg"))
+        assertEquals(base + "riz.jpg", RecipeSites.photoUrl(base + "riz.jpg"))
+        assertNull(RecipeSites.photoUrl("https://example.org/wp-content/uploads/riz.jpg"))
+        assertNull(RecipeSites.photoUrl(base + "riz.jpg?x=1"))
     }
 }
