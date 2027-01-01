@@ -28,6 +28,7 @@ import app.toque.core.time.KitchenTimerList
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.RecipeFinish
 import app.toque.core.recipes.Step
+import app.toque.core.recipes.StepChain
 import app.toque.core.recipes.StepDurations
 import app.toque.core.recipes.StepIngredients
 import app.toque.core.recipes.StepMachine
@@ -856,23 +857,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         return spec.takeIf { SafetyPolicy.checkJob(it, null).isEmpty() }
     }
 
-    /**
-     * L'étape [i] continue directement la précédente : un réglage machine seul (pas de texte
-     * à suivre, pas de pesée), après une autre étape machine. Le Turbo reste toujours à l'appui.
-     */
-    private fun continues(i: Int): Boolean {
-        if (recipe.aiAssisted) return false
-        val s = recipe.steps.getOrNull(i) ?: return false
-        val written = s.machine ?: return false
-        // Réglage tapé sur un téléphone, encore à vérifier : jamais enchaîné, il a sa propre carte. (Un réglage
-        // importé à vérifier s'enchaîne comme avant : la première étape de la série le liste et se vérifie.)
-        if ((s.reviewAlone || followWeight) && s.needsReview && i !in reviewed) return false
-        // Réglage adopté à la place d'un réglage refusé : il s'enchaîne ; un refusé non adopté, jamais.
-        val m = machine(i) ?: return false
-        val prev = machine(i - 1) ?: return false
-        return m.program != StepProgram.TURBO && prev.program != StepProgram.TURBO && s.weigh == null &&
-            (s.text.isBlank() || s.text == written.summary) && m.violations().isEmpty()
-    }
+    private fun continues(i: Int): Boolean = StepChain.continues(recipe, i, ::machine, reviewed)
 
     /** Nombre d'étapes qui s'enchaîneront après l'étape [i]. */
     private fun chainLength(i: Int): Int {
@@ -920,7 +905,6 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             seenPhase = s.phaseIndex
             val current = launchedStep + s.phaseIndex.coerceIn(0, launchedCount - 1)
             for (k in launchedStep until current) done += k
-            reviewed += current
             if (current != index) {
                 go(current)
                 return
@@ -1142,8 +1126,6 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
                     a.machine.clearFinished()
                     // Recette quittée, étape choisie ou relancée entre-temps : elle n'avance plus.
                     if (move == moves && a.isOnStack(this) && index < recipe.steps.size - 1) {
-                        // Étape enchaînée : le réglage a été vu avec la première étape de la série.
-                        if (chain) reviewed += finished + 1
                         go(finished + 1)
                         // Recouverte (écran, fenêtre, autre appli) : l'étape attend un appui.
                         if (chain && a.isUncovered(this)) launch()

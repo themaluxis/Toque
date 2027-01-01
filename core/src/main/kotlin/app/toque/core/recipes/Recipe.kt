@@ -179,8 +179,8 @@ data class Step(
     val needsReview: Boolean = false,
     /**
      * Réglage écrit ailleurs que sur le robot (tapé sur un téléphone) : tant qu'il reste à vérifier
-     * ([needsReview]), il ne s'enchaîne jamais à l'étape précédente et montre sa propre carte « Réglage à
-     * vérifier ». Un réglage importé, lui, se vérifie avec la première étape de sa série, qui le liste.
+     * ([needsReview]), il ne s'enchaîne jamais ([StepChain]) et montre sa propre carte « Réglage à
+     * vérifier », même quand la vérification des réglages importés est coupée.
      */
     val reviewAlone: Boolean = false,
 )

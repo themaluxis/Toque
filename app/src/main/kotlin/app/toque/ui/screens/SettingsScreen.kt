@@ -828,7 +828,8 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
     private fun cookingPage(p: LinearLayout) {
         group(p, tr("Pendant une recette"))
         p.addView(toggle(tr("Enchaîner les étapes machine des recettes"), a.prefs.chainSteps) { a.prefs.chainSteps = it }, Ui.lp(t = 8))
-        p.addView(hint(tr("Les réglages qui se suivent sans geste à faire entre eux partent ensemble d'un seul appui sur Lancer : la lame passe directement à la vitesse et à la température suivantes.")),
+        p.addView(hint(tr("Les réglages qui se suivent sans geste à faire entre eux partent ensemble d'un seul appui sur Lancer : la lame passe directement à la vitesse et à la température suivantes.") + " " +
+            tr("Une étape qui chauffe davantage, accélère au-delà de la vitesse 3 ou reste à vérifier attend toujours un appui.")),
             Ui.lp(t = 4, b = 8))
         line(p)
         p.addView(toggle(tr("Tare automatique aux étapes de pesée des recettes"), a.prefs.autoTareSteps) { a.prefs.autoTareSteps = it }, Ui.lp(t = 8))

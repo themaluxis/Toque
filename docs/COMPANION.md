@@ -634,9 +634,9 @@ saved. There is no « nearest permitted setting » here (that is for imported re
 typed setting is saved with `needsReview` and `reviewAlone` true (`Step`, written to the recipe file as
 `"reviewAlone":true`), whatever the phone thinks: the robot asks for it once (« Réglage à vérifier », « J'ai
 vérifié ce réglage ») before its first start, on its own card. Until then it is never chained into the previous
-step's program (« Puis, enchaînés automatiquement », `CookScreen.continues`); an imported setting to check
-chains as before, listed and checked with the first step of its series. A step whose text is only the summary of
-its stored setting (the chained settings of a Lidl recipe) takes the summary of the new one. In the same
+step's program (« Puis, enchaînés automatiquement », `StepChain.continues`); neither is an imported setting to
+check, nor a step that heats more, speeds up past 3 or changes the accessory. A step whose text is only the
+summary of its stored setting (the chained settings of a Lidl recipe) takes the summary of the new one. In the same
 main-thread block as the save, the robot forgets every remembered confirmation (`Prefs.reviewedSteps`, keys
 `<id>|<rank>|<summary>`) and every adopted nearest setting (`Prefs.adaptedSteps`, keys
 `<id>|<rank>|<from>><to>`) at the ranks of `RecipeWrite.forget`, whatever their summary: the ranks where a

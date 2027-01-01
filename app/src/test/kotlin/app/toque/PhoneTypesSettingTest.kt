@@ -260,7 +260,7 @@ class PhoneTypesSettingTest {
         val id = soupe.id
         val phone = pairPhone()
         val e = offMain { phone.editable(id) }
-        val mixe = StepMachine(seconds = 20, speed = 5)
+        val mixe = StepMachine(seconds = 20, speed = 3)
         // L'étape « Mixer. » devient une étape sans texte, au réglage tapé sur le téléphone ; « Cuire. » est vérifiée.
         app.prefs.reviewedSteps = setOf(CookScreen.stepKey(id, 1) + cuire.summary)
         val req = request(e, mapOf(2 to SettingEdit(mixe))).let { q -> q.copy(steps = q.steps.mapIndexed { i, st -> if (i == 2) st.copy(text = "") else st }) }
@@ -279,18 +279,28 @@ class PhoneTypesSettingTest {
         assertNotNull(findShown("Puis, enchaînés automatiquement :\n• " + mixe.summary))
     }
 
-    /** Un réglage importé à vérifier, sans texte propre, s'enchaîne toujours : la première étape de la série le liste et se vérifie. */
-    @Test fun anImportedSettingToCheckStillChainsWithItsSeries() {
+    /** Un réglage importé à vérifier ne s'enchaîne pas, même vérification des réglages importés coupée ; vérifié, il s'enchaîne. */
+    @Test fun anImportedSettingToCheckIsNeverChained() {
         start()
         val app = app()
         assertTrue(app.prefs.chainSteps)
-        val suite = StepMachine(seconds = 20, speed = 5)
+        val suite = StepMachine(seconds = 20, speed = 3)
         // Comme une recette Lidl : la troisième étape n'a pour texte que le résumé de son réglage.
         app.recipes.saveUser(soupe.copy(steps = listOf(soupe.steps[0], soupe.steps[1], Step(suite.summary, suite, needsReview = true))))
         waitFor("recette enregistrée") { app.recipes.get(soupe.id)?.steps?.get(2)?.machine == suite }
+        val list = "Puis, enchaînés automatiquement :\n• " + suite.summary
         cook(1)
-        assertNotNull(findShown("Puis, enchaînés automatiquement :\n• " + suite.summary))
+        assertNull(findShown(list))
         assertNotNull(findShown("J'ai vérifié ce réglage"))
+        leaveCooking()
+        app.prefs.confirmImportedSteps = false
+        cook(1)
+        assertNull(findShown(list))
+        leaveCooking()
+        app.prefs.confirmImportedSteps = true
+        app.prefs.reviewedSteps = setOf(CookScreen.stepKey(soupe.id, 2) + suite.summary)
+        cook(1)
+        assertNotNull(findShown(list))
     }
 
     /** Une étape déplacée sur le téléphone ne reprend pas la vérification gardée à son nouveau rang. */

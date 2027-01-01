@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Looper
 import android.view.View
 import app.toque.core.protocol.Direction
-import app.toque.core.machine.Accessory
 import app.toque.core.machine.JobState
 import app.toque.core.machine.Programs
 import app.toque.core.recipes.Recipe
@@ -150,10 +149,10 @@ class GuidedRecipeProgramTest {
         ask()
     }
 
-    /** Lame puis fouet : pas réunissables, la seconde étape part seule un instant après la fin de la première. */
+    /** Mixage puis pétrin, même vitesse : pas réunissables, la seconde étape part seule un instant après la fin de la première. */
     private val chained = pain.copy(steps = listOf(
-        Step("Mixer.", StepMachine(StepProgram.MANUAL, 5, speed = 2)),
-        Step("", StepMachine(StepProgram.MANUAL, 60, speed = 2, accessory = Accessory.WHISK)),
+        Step("Mixer.", StepMachine(StepProgram.MANUAL, 5, speed = 4)),
+        Step("", StepMachine(StepProgram.KNEAD, 60)),
     ))
 
     /** La première étape cuisinée jusqu'au bout ; l'étape enchaînée n'est pas encore partie. */
@@ -165,12 +164,24 @@ class GuidedRecipeProgramTest {
         return cook
     }
 
-    private fun started() = app.machine.snapshot.let { it.jobActive && it.accessory == Accessory.WHISK.name }
+    private fun started() = app.machine.snapshot.let { it.jobActive && it.jobKind == "KNEAD" }
 
     @Test fun aChainedStepStartsByItself() {
         finishFirstStep()
         pass(1_000)
         waitFor("étape enchaînée") { started() }
+    }
+
+    /** L'étape suivante mixe plus vite : la recette y passe, mais attend l'appui sur « Lancer ». */
+    @Test fun aFasterStepWaitsForAPress() {
+        val cook = start(chained.copy(steps = listOf(chained.steps[0], Step("", StepMachine(StepProgram.MANUAL, 60, speed = 5)))))
+        assertTrue(cook.onKnobPress())
+        waitFor("première étape finie") { app.machine.snapshot.state == JobState.FINISHED }
+        idle(3)
+        pass(2_000)
+        repeat(40) { idle() }
+        assertEquals(1, app.prefs.guidedStep)
+        assertFalse(app.machine.snapshot.busy)
     }
 
     @Test fun leavingTheRecipeCancelsTheChainedStep() {

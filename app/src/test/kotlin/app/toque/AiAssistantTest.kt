@@ -225,12 +225,13 @@ class AiAssistantTest {
         assertTrue(app.prefs.chainSteps)
         val parsed = AiProtocol.parseRecipe(answer)
         val cuire = parsed.steps[2].machine!!
-        val mixer = parsed.steps[3].machine!!
+        // Assez lent pour s'enchaîner dans une recette ordinaire (voir StepChain).
+        val mixer = parsed.steps[3].machine!!.copy(speed = 3)
         // La dernière étape n'a que son réglage pour texte : dans une recette ordinaire, elle s'enchaîne à la cuisson.
-        val ai = AiRecipes.reviewedDraft(parsed.copy(steps = parsed.steps.dropLast(1) + parsed.steps[3].copy(text = mixer.summary)))
+        val ai = AiRecipes.reviewedDraft(parsed.copy(steps = parsed.steps.dropLast(1) + parsed.steps[3].copy(text = mixer.summary, machine = mixer)))
         assertNull(AiRecipes.problem(ai))
         assertTrue(ai.aiAssisted)
-        val plain = ai.copy(id = "perso-soupe-ordinaire", aiGenerated = false, steps = ai.steps.map { it.copy(reviewAlone = false) })
+        val plain = ai.copy(id = "perso-soupe-ordinaire", aiGenerated = false, steps = ai.steps.map { it.copy(needsReview = false, reviewAlone = false) })
         assertFalse(plain.aiAssisted)
         save(app, ai)
         save(app, plain)

@@ -1477,5 +1477,6 @@
   "La balance indique %d g : vérifiez l'eau avant la vapeur": "Waga pokazuje %d g: sprawdź wodę przed gotowaniem na parze",
   "Eau pour la vapeur": "Woda do gotowania na parze",
   "Mettez 1 litre d'eau dans le bol. La balance pèse tout ce qui est posé, pas seulement l'eau ; sans eau, le bol chauffe à vide.": "Wlej do naczynia 1 litr wody. Waga mierzy wszystko, co na niej leży, nie tylko wodę; bez wody naczynie grzeje się na sucho.",
-  "J'ai vérifié l'eau, lancer": "Woda sprawdzona, uruchom"
+  "J'ai vérifié l'eau, lancer": "Woda sprawdzona, uruchom",
+  "Une étape qui chauffe davantage, accélère au-delà de la vitesse 3 ou reste à vérifier attend toujours un appui.": "Krok, który grzeje mocniej, przyspiesza powyżej prędkości 3 lub wymaga sprawdzenia, zawsze czeka na naciśnięcie."
 }
