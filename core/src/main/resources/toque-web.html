@@ -8,7 +8,7 @@ header,.pair,.row{display:flex;gap:12px;align-items:center}header{justify-conten
 nav{display:flex;gap:8px;margin:12px 0}
 article,.card{padding:18px;border-radius:20px;background:white;margin:10px 0}
 article{background:#12483c;color:#fff;padding:24px}h1{font-size:28px;margin:0}h2{font-size:24px;margin:12px 0}h3{font-size:18px;margin:16px 0 6px}
-small,.soft{opacity:.8}strong.big{display:block;font-size:30px;margin-top:8px;font-variant-numeric:tabular-nums}
+small,.soft{opacity:.8}.lines{white-space:pre-line}strong.big{display:block;font-size:30px;margin-top:8px;font-variant-numeric:tabular-nums}
 .pair>*{flex:1}
 button{border:none;border-radius:14px;font:inherit;font-weight:650;padding:14px 16px;min-height:48px;background:#f7ce75;color:#173b31;cursor:pointer}
 button.plain,nav button{background:#e4e5d8}nav button[aria-selected=true],button[aria-pressed=true]{background:#12483c;color:#fff}
@@ -173,7 +173,7 @@ function list(){return open(async live=>{
 
 const ingredientText=i=>[i.qty,i.unit,i.name].filter(Boolean).join(' ')+(i.note?' ('+i.note+')':'')
 /** Une étape comme le robot la montre : texte, pesée, réglage. */
-const stepView=(text,grams,machine,review,n)=>h('div',{className:'step'},n+'. '+text,
+const stepView=(text,grams,machine,review,n)=>h('div',{className:'step'},(n?n+'. ':'')+text,
   grams?h('span',{className:'set'},'Peser '+grams+' g'):'',
   machine?h('span',{className:'set'},(review?'À vérifier sur le robot · ':'')+(machine.summary||describe(machine))):'')
 function view(id){return open(async()=>{
@@ -215,8 +215,17 @@ function preview(out,d){
   const save=mode=>async e=>{let made
     const bad=await act(e.target,async()=>{made=await api('write/import/save',{draft:d.draft,mode,title:title.value,photo:photo.checked},60000)})
     if(!bad){await view(made.id);if(made.photoFailed)say('Recette enregistrée, mais sans sa photo.',true)}}
-  out.replaceChildren(h('div',{className:'card'},field('Titre',title),r.notes?h('p',{className:'soft'},'Source : '+r.notes):'',
-    h('ul',{},r.ingredients.flatMap(g=>g.items).map(i=>h('li',{},ingredientText(i)))),r.steps.map((s,i)=>stepView(s.text,s.weigh?.grams,s.machine,s.needsReview,i+1))),
+  const stopAi=btn('Annuler',()=>api('write/import/cancel',{draft:d.draft}));stopAi.hidden=true
+  const adapt=async e=>{let made;stopAi.hidden=false
+    const bad=await act(e.target,async()=>{made=await api('write/import/adapt',{draft:d.draft},250000)});stopAi.hidden=true
+    if(!bad){preview(out,made);out.append(btn('Revenir au brouillon sans IA',()=>preview(out,d)))}}
+  out.replaceChildren(h('div',{className:'card'},field('Titre',title),r.notes?h('p',{className:'soft lines'},r.notes):'',
+    h('ul',{},r.ingredients.flatMap(g=>g.items).map(i=>h('li',{},ingredientText(i)))),r.steps.map((s,i)=>[stepView(s.text,s.weigh?.grams,s.machine,s.needsReview,i+1),d.unclear.includes(i)?h('p',{className:'soft'},'↑ Réglage non reconnu : à préciser, ou à faire à la main'):''])),
+    d.changes.length?h('div',{className:'card'},h('h3',{},'Proposé par l’IA, à relire'),h('p',{},'Ingrédients et portions inchangés ('+r.servings+' pers.). Le reste de la recette vient de l’original.'),
+      d.changes.map(c=>[h('p',{className:'soft'},'Étape '+(c.from+1)+', texte d’origine : '+c.original),
+        c.steps.map(s=>[stepView(s.text,s.grams,s.machine,!!s.machine),h('p',{className:'soft'},s.reason)])])):'',
+    d.unclear.length?h('div',{className:'note'},d.unclear.length+' étape(s) sans réglage reconnu. L’IA personnelle du robot reçoit seulement ces étapes, les ingrédients et les portions.',
+      h('div',{className:'row'},btn('Adapter au Connect',adapt),stopAi)):'',
     d.photo?h('label',{},photo,'Télécharger la photo'):'',
     d.existing?h('div',{className:'note'},'Déjà dans Mes recettes : « '+d.existing.title+' ».',h('div',{className:'row'},
       btn('Conserver l’ancienne',()=>view(d.existing.id)),btn('Créer une copie',save('copy')),btn('Remplacer',save('replace'),'danger')))

@@ -233,6 +233,10 @@ object AiProtocol {
         "steps" to array(objSchema("text" to string, "machine" to nullable(machineSchema), "weigh" to nullable(weighSchema))),
     )
 
+    /** Étapes adaptées : chacune porte le numéro de l'étape d'origine et sa raison. */
+    private val adaptSchema = objSchema("steps" to array(objSchema("from" to integer, "text" to string,
+        "machine" to nullable(machineSchema), "weigh" to nullable(weighSchema), "reason" to string)))
+
     /** Liste de courses à ranger : un rayon par numéro de ligne, et les numéros des lignes à réunir. Aucun texte libre. */
     val tidySchema = objSchema(
         "items" to array(objSchema("id" to integer, "section" to choice(*ShopSection.values().map { it.id }.toTypedArray()))),
@@ -240,12 +244,13 @@ object AiProtocol {
     )
 
     /** Ce qu'on demande au modèle de texte : chaque demande a son schéma, son nom et son plafond de sortie. */
-    enum class Ask(val label: String) { SEARCH("search"), RECIPE("recipe"), TIDY("shopping") }
+    enum class Ask(val label: String) { SEARCH("search"), RECIPE("recipe"), TIDY("shopping"), ADAPT("adaptation") }
 
     private fun schemaOf(ask: Ask): Map<String, Any> = when (ask) {
         Ask.SEARCH -> searchSchema
         Ask.RECIPE -> recipeSchema
         Ask.TIDY -> tidySchema
+        Ask.ADAPT -> adaptSchema
     }
 
     /** Paysage, plus large que haut comme la photo de la fiche ; une des tailles nommées par l'API. */
@@ -300,7 +305,7 @@ object AiProtocol {
     fun responseRequest(model: String, instructions: String, input: String, ask: Ask): String = Json.write(mapOf(
         "model" to model, "instructions" to instructions, "input" to input, "store" to false,
         "max_output_tokens" to when {
-            ask == Ask.RECIPE -> RECIPE_TOKENS
+            ask == Ask.RECIPE || ask == Ask.ADAPT -> RECIPE_TOKENS
             ask == Ask.TIDY -> TIDY_TOKENS
             reasoningEffort(model, false) == "none" -> SEARCH_TOKENS
             else -> SEARCH_REASONING_TOKENS
@@ -459,7 +464,7 @@ object AiProtocol {
             "model" to model,
             "messages" to listOf(mapOf("role" to "system", "content" to system), mapOf("role" to "user", "content" to input)),
             "max_tokens" to when {
-                ask == Ask.RECIPE -> RECIPE_TOKENS
+                ask == Ask.RECIPE || ask == Ask.ADAPT -> RECIPE_TOKENS
                 ask == Ask.TIDY -> TIDY_TOKENS
                 effort == "none" -> SEARCH_TOKENS
                 else -> SEARCH_REASONING_TOKENS
@@ -634,17 +639,22 @@ object AiProtocol {
         or minced meat cooked through, hot contents before blending): one short sentence after the action of
         that step, never in its place. No step that only announces, repeats or checks another one.
 
-        Machine is null on any non-powered step. For a machine step give explicit manual settings only: seconds
-        1–${Limits.MAX_MS_DEFAULT / 1000}, speed 0–10, tempC 0 or one of ${temperaturesC.joinToString("/")}, reverse true/false,
-        accessory blade or whisk.
-        Heated or reverse speed <=${minOf(Limits.MAX_SPEED_HEATED, Limits.MAX_SPEED_REVERSE)}; whisk speed <=${Accessory.WHISK.maxSpeed}; no-stir heating <=${Mcc.celsiusForLevel(Limits.MAX_TEMP_LEVEL_NO_STIR)}C; speed above 6 <=${Limits.MAX_MS_HIGH_SPEED / 1000} seconds.
-        Speed 0 with tempC 0 is invalid. No Turbo, automatic commands, or invented device operations.
+        Machine is null on any non-powered step. For a machine step give explicit manual settings only:
+    """.trimIndent() + " " + settingRules(temperaturesC) + "\n" + """
         Weigh is null except on a step that weighs one ingredient straight into the bowl on the built-in scale
         (label: the ingredient, grams: the amount), never into another container. Never combine weigh and machine.
         Provide 1–20 servings, 1–600 totalMinutes, difficulty 1–3, language as ISO code.
         With an original recipe, apply the request and keep the rest of its content; its machine steps must still
         follow the settings rules above. Respect the user's changes and constraints.
         The recipe is a proposal for human review, never a command.
+    """.trimIndent()
+
+    /** Les limites d'un réglage, dites au modèle ; la relecture les impose de toute façon. */
+    internal fun settingRules(temperaturesC: List<Int>): String = """
+        seconds 1–${Limits.MAX_MS_DEFAULT / 1000}, speed 0–10, tempC 0 or one of ${temperaturesC.joinToString("/")}, reverse true/false,
+        accessory blade or whisk.
+        Heated or reverse speed <=${minOf(Limits.MAX_SPEED_HEATED, Limits.MAX_SPEED_REVERSE)}; whisk speed <=${Accessory.WHISK.maxSpeed}; no-stir heating <=${Mcc.celsiusForLevel(Limits.MAX_TEMP_LEVEL_NO_STIR)}C; speed above 6 <=${Limits.MAX_MS_HIGH_SPEED / 1000} seconds.
+        Speed 0 with tempC 0 is invalid. No Turbo, automatic commands, or invented device operations.
     """.trimIndent()
 
     /** Format strict, sans les conversions permissives prévues pour les anciens fichiers de recettes. */
@@ -662,25 +672,7 @@ object AiProtocol {
         val recipeSteps = steps.map { value ->
             val s = value.obj()
             require(s.keys == setOf("text", "machine", "weigh"))
-            val mc = s["machine"]?.let {
-                val v = it.obj()
-                require(v.keys == setOf("seconds", "speed", "tempC", "reverse", "accessory"))
-                val acc = when (text(v, "accessory", 12)) {
-                    "blade" -> Accessory.BLADE
-                    "whisk" -> Accessory.WHISK
-                    else -> error("accessory")
-                }
-                StepMachine(seconds = number(v, "seconds", 1..(Limits.MAX_MS_DEFAULT / 1000).toInt()),
-                    speed = number(v, "speed", 0..10), tempC = number(v, "tempC", 0..130),
-                    reverse = v["reverse"] as? Boolean ?: error("reverse"), accessory = acc)
-            }
-            val weigh = s["weigh"]?.let {
-                val v = it.obj()
-                require(v.keys == setOf("label", "grams"))
-                Weigh(text(v, "label", 160), number(v, "grams", 1..RecipeAdjustments.MAX_GRAMS))
-            }
-            require(mc == null || weigh == null)
-            Step(text(s, "text", 1800), mc, weigh, needsReview = mc != null, reviewAlone = mc != null)
+            step(s)
         }
         val lang = text(m, "language", 16)
         require(Regex("[a-z]{2,3}(-[A-Za-z0-9]{2,8})?").matches(lang))
@@ -692,15 +684,38 @@ object AiProtocol {
         return r
     }
 
+    /** Le texte, le réglage et la pesée d'une étape ; l'appelant a vérifié les clés de [s]. */
+    internal fun step(s: Map<String, Any?>): Step {
+        val mc = s["machine"]?.let {
+            val v = it.obj()
+            require(v.keys == setOf("seconds", "speed", "tempC", "reverse", "accessory"))
+            val acc = when (text(v, "accessory", 12)) {
+                "blade" -> Accessory.BLADE
+                "whisk" -> Accessory.WHISK
+                else -> error("accessory")
+            }
+            StepMachine(seconds = number(v, "seconds", 1..(Limits.MAX_MS_DEFAULT / 1000).toInt()),
+                speed = number(v, "speed", 0..10), tempC = number(v, "tempC", 0..130),
+                reverse = v["reverse"] as? Boolean ?: error("reverse"), accessory = acc)
+        }
+        val weigh = s["weigh"]?.let {
+            val v = it.obj()
+            require(v.keys == setOf("label", "grams"))
+            Weigh(text(v, "label", 160), number(v, "grams", 1..RecipeAdjustments.MAX_GRAMS))
+        }
+        require(mc == null || weigh == null)
+        return Step(text(s, "text", 1800), mc, weigh, needsReview = mc != null, reviewAlone = mc != null)
+    }
+
     class InvalidRecipe(val problem: String) : Exception()
 
-    private fun text(m: Map<String, Any?>, key: String, max: Int, empty: Boolean = false): String {
+    internal fun text(m: Map<String, Any?>, key: String, max: Int, empty: Boolean = false): String {
         val s = (m[key] as? String)?.trim() ?: error("field")
         require(s.length <= max && (empty || s.isNotEmpty()))
         require(s.none { it.isISOControl() && it != '\n' && it != '\t' })
         return s
     }
-    private fun number(m: Map<String, Any?>, key: String, range: IntRange): Int {
+    internal fun number(m: Map<String, Any?>, key: String, range: IntRange): Int {
         val n = m[key] as? Long ?: error("integer")
         require(n in range.first.toLong()..range.last.toLong())
         return n.toInt()
@@ -735,7 +750,9 @@ object AiRecipes {
         return try {
             RecipeRules.check(r)?.message ?: RecipeCompat.reasons(r, RobotProfiles.active).firstOrNull()
                 ?: if (r.steps.any { it.machine?.let { m ->
-                        m.program != StepProgram.MANUAL || (m.speed == 0 && m.tempC == 0) || it.weigh != null
+                        // Pétrin et Vapeur ne viennent jamais de l'IA (son schéma ne les a pas) : lus dans la recette, ou choisis par la personne.
+                        m.program != StepProgram.MANUAL && m.program != StepProgram.KNEAD && m.program != StepProgram.STEAM ||
+                        m.program == StepProgram.MANUAL && m.speed == 0 && m.tempC == 0 || it.weigh != null
                     } == true }) tr("Les réglages IA doivent être des réglages manuels valides.") else null
         } catch (_: Exception) {
             tr("Réglages IA invalides.")

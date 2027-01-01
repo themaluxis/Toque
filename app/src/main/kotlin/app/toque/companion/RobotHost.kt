@@ -16,6 +16,8 @@ import app.toque.core.companion.CommandResult
 import app.toque.core.companion.CompanionHost
 import app.toque.core.companion.CompanionHub
 import app.toque.core.companion.HostCalls
+import app.toque.ai.AiClient
+import app.toque.core.companion.AdaptRead
 import app.toque.core.companion.EditError
 import app.toque.core.companion.ImageData
 import app.toque.core.companion.OwnStepWrite
@@ -435,6 +437,20 @@ class RobotHost(
         PageRead(PageFetch.recipe(app, url))
     } catch (e: Exception) {
         PageRead(error = EditError(422, "unreadable", PageFetch.message(e)))
+    }
+
+    override fun adaptRecipe(draft: Recipe, cancelled: () -> Boolean): AdaptRead {
+        val done = java.util.concurrent.LinkedBlockingQueue<AdaptRead>()
+        val task = AiClient.adapt(app, draft) { r ->
+            done.add(AdaptRead(r.value, r.error?.let { EditError(422, "ai", it) }))
+        }
+        // La demande a son propre délai ; celui-ci couvre aussi l'attente d'une autre demande IA.
+        repeat(240) {
+            done.poll(1, java.util.concurrent.TimeUnit.SECONDS)?.let { return it }
+            if (cancelled()) { task.cancel(); return AdaptRead(error = EditError(409, "cancelled", tr("Adaptation annulée"))) }
+        }
+        task.cancel()
+        return AdaptRead(error = EditError(504, "ai", tr("Connexion IA impossible. Vérifiez le Wi-Fi et l'heure du robot.")))
     }
 
     override fun readPhoto(url: String): ImageData? = try {

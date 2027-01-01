@@ -1492,5 +1492,19 @@
   "Recette en attente sur le robot": "Recipe waiting on the robot",
   "Autorisez « Gérer mes recettes » pour ce navigateur, sur le robot": "Allow “Manage my recipes” for this browser, on the robot",
   "Un import est déjà en cours": "An import is already running",
-  "Aperçu expiré : relancez l'import": "Preview expired: run the import again"
+  "Aperçu expiré : relancez l'import": "Preview expired: run the import again",
+  "%d étape(s) sans réglage reconnu": "%d step(s) without a recognised setting",
+  "Adapter au Connect": "Adapt to the Connect",
+  "Adaptation annulée": "Adaptation cancelled",
+  "Seuls ces étapes, les ingrédients et les portions partent vers votre API personnelle. Rien n'est enregistré.": "Only these steps, the ingredients and the servings are sent to your personal API. Nothing is saved.",
+  "Demande IA en cours… Touchez de nouveau le bouton pour annuler.": "AI request in progress… Tap the button again to cancel.",
+  "Revenir au brouillon sans IA": "Back to the draft without AI",
+  "Proposé par l'IA, à relire": "Suggested by the AI, to be reviewed",
+  "Ingrédients et portions inchangés (%d)": "Ingredients and servings unchanged (%d)",
+  "L'IA a ajouté, oublié ou déplacé une étape.": "The AI added, dropped or moved a step.",
+  "Étape %d : l'IA a perdu un ingrédient.": "Step %d: the AI lost an ingredient.",
+  "Étape %d : l'IA a changé une quantité.": "Step %d: the AI changed a quantity.",
+  "Étape %d : l'IA propose de mixer, le texte ne le demande pas.": "Step %d: the AI suggests blending, the text does not ask for it.",
+  "Texte d'origine des étapes adaptées :": "Original text of the adapted steps:",
+  "L'IA personnelle n'est pas réglée sur ce robot": "The personal AI is not set up on this robot"
 }

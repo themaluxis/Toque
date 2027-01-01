@@ -58,6 +58,8 @@ class WebRecipesTest {
         override fun writeRecipe(id: String, decide: (Recipe?, Boolean) -> RecipeWrite) =
             decide(get(id), false).also { w -> w.saved?.let { put(it) } }
         override fun readPage(url: String) = page
+        var ai: (Recipe) -> AdaptRead = { AdaptRead(error = EditError(422, "ai", "IA injoignable")) }
+        override fun adaptRecipe(draft: Recipe, cancelled: () -> Boolean) = ai(draft)
         override fun trashRecipe(id: String, decide: (Recipe?, Boolean) -> EditError?): EditError? =
             decide(get(id), false) ?: run { trash[id] = stored.remove(id)!!; null }
         override fun trashed() = trash.values.mapNotNull { RecipeCodec.decode(it) }
@@ -112,6 +114,28 @@ class WebRecipesTest {
         val wrong = if (offer.code == "000000") "000001" else "000000"
         repeat(5) { assertNull(hub.pairing.pairWeb(wrong).token) }
         assertNull(hub.pairing.pairWeb(offer.code).token)
+    }
+
+    @Test fun anAdaptationIsAskedThenReadThenSavedAndStaysAi() {
+        hub.setPhoneRecipes(me.id, true)
+        val d = json(post("/web/write/import", mapOf("text" to "Riz\nIngrédients\n200 g riz\nÉtapes\nCuire le riz à feu doux\nServir")))
+        assertEquals(listOf(0L), d["unclear"])
+        // Échec : le brouillon reste enregistrable, rien n'a été écrit.
+        assertEquals("ai", code(post("/web/write/import/adapt", mapOf("draft" to d["draft"]))))
+        host.ai = { r -> AdaptRead(app.toque.core.ai.AiAdapt.parse("""{"steps":[{"from":1,"text":"Cuire le riz.","machine":{"seconds":900,"speed":1,"tempC":90,"reverse":true,"accessory":"blade"},"weigh":null,"reason":"Feu doux."}]}""", r)) }
+        val made = json(post("/web/write/import/adapt", mapOf("draft" to d["draft"])))
+        assertTrue(host.stored.isEmpty())
+        assertEquals(1, (made["changes"] as List<*>).size)
+        // Le navigateur ne peut ni glisser sa recette, ni dire « pas une IA ».
+        val saved = post("/web/write/import/save", mapOf("draft" to made["draft"], "mode" to "new", "aiGenerated" to false, "recipe" to mapOf("title" to "X")))
+        assertEquals(200, saved.status)
+        val r = host.get(json(saved)["id"] as String)!!
+        assertTrue(r.aiAssisted && r.steps[0].reviewAlone)
+        // Le brouillon sans IA vaut toujours, et l'adaptation demande le même droit.
+        assertEquals(200, post("/web/write/import/save", mapOf("draft" to d["draft"], "mode" to "copy")).status)
+        assertEquals(2, host.stored.size)
+        hub.setPhoneRecipes(me.id, false)
+        assertEquals("recipes_right", code(post("/web/write/import/adapt", mapOf("draft" to d["draft"]))))
     }
 
     @Test fun aStaleTabKeepsBothVersions() {

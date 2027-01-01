@@ -182,6 +182,14 @@ internal object AiClient {
         AiProtocol.parseTidy(respond(task, ctx, pr, key, s.textModel, AiProtocol.tidyInstructions, input, AiProtocol.Ask.TIDY), names.size)
     }, done)
 
+    /** Les étapes ambiguës d'un import ([app.toque.core.ai.AiAdapt]). Le fournisseur personnel seulement, quel que soit celui du texte. */
+    fun adapt(c: Context, draft: Recipe, done: (Result<app.toque.core.ai.AiAdapt.Proposal>) -> Unit) = run(c, { PersonalApi.provider }, { task, ctx, s, pr, key ->
+        val profile = RobotProfiles.active
+        val lang = if (s.language == "auto") I18n.code else s.language
+        val instructions = app.toque.core.ai.AiAdapt.instructions(profile.displayName, lang, profile.capabilities.temperaturesC)
+        app.toque.core.ai.AiAdapt.parse(respond(task, ctx, pr, key, s.alias, instructions, app.toque.core.ai.AiAdapt.input(draft), AiProtocol.Ask.ADAPT), draft)
+    }, done)
+
     fun recipe(c: Context, request: String, original: Recipe?, done: (Result<Recipe>) -> Unit) = run(c, { it.textProvider }, { task, ctx, s, pr, key ->
         val profile = RobotProfiles.active
         val lang = if (s.language == "auto") I18n.code else s.language
@@ -257,7 +265,7 @@ internal object AiClient {
                         instructions: String, input: String, ask: AiProtocol.Ask): String {
         // Seule une recette se fait attendre plusieurs minutes.
         if (pr === PersonalApi.provider && model.isBlank()) throw Fault(tr("Vérifiez l’adresse, le modèle et la clé."))
-        val wait = if (ask == AiProtocol.Ask.RECIPE) RECIPE_WAIT_MS else SHORT_WAIT_MS
+        val wait = if (ask == AiProtocol.Ask.RECIPE || ask == AiProtocol.Ask.ADAPT) RECIPE_WAIT_MS else SHORT_WAIT_MS
         if (pr === AiProviders.MISTRAL || pr === PersonalApi.provider) {
             // La même demande sous des formes de plus en plus tolérantes (AiProtocol.mistralVariants) : un refus
             // de forme fait essayer la suivante, tout autre refus s'arrête là. La relecture reste aussi stricte.

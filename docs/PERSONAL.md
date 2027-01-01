@@ -79,6 +79,17 @@ L'onglet **Recettes** de la même page cherche, filtre et montre les recettes, a
 
 Pour essayer la page sans robot : `bash gradlew :core:companionDemo --console=plain`, puis les commandes `web` et `web-recipes`.
 
+## Adapter une recette importée avec l'IA
+
+Après un import, sur le robot ou dans le navigateur, Toque signale les étapes dont il n'a pas reconnu le réglage. **Adapter au Connect** les confie à l'API personnelle réglée plus haut, et à elle seule, même si un autre fournisseur sert au texte. Partent ces étapes, les ingrédients et les portions, rien d'autre.
+
+- Les réglages reconnus, les ingrédients et les portions ne changent jamais. Four, poêle et réfrigérateur restent des actions manuelles et ne sont pas envoyés.
+- La réponse est refusée en entier si une étape manque, est ajoutée ou déplacée, si un ingrédient ou une quantité change, si l'IA propose de mixer sans que le texte le demande, ou si le Connect refuse un réglage. Le brouillon reste alors tel quel.
+- Chaque proposition s'affiche à côté du texte d'origine, avec sa raison. Ce texte est aussi gardé dans les notes de la recette.
+- La recette enregistrée reste une recette IA, y compris copiée ou modifiée : chaque réglage est à vérifier sur le robot et les étapes ne s'enchaînent pas.
+
+Le contrôle des ingrédients compare des mots. Il ne remplace pas une relecture.
+
 ## Avancer après une pesée
 
 Sur une étape de pesée seule, hors recette IA et avant la dernière étape, activer **Avancer après pesée stable**. L'option vaut pour la séance. Faire la tare et attendre le zéro stable. La cible doit être d'au moins 10 g. Le poids doit rester stable de la cible à 5 % au-dessus, pendant au moins 1,5 seconde. Au-delà, corriger la quantité ou poursuivre manuellement.

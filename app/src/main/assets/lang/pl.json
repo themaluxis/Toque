@@ -1492,5 +1492,19 @@
   "Recette en attente sur le robot": "Przepis czeka na robocie",
   "Autorisez « Gérer mes recettes » pour ce navigateur, sur le robot": "Zezwól tej przeglądarce na „Zarządzanie moimi przepisami” na robocie",
   "Un import est déjà en cours": "Import jest już w toku",
-  "Aperçu expiré : relancez l'import": "Podgląd wygasł: uruchom import ponownie"
+  "Aperçu expiré : relancez l'import": "Podgląd wygasł: uruchom import ponownie",
+  "%d étape(s) sans réglage reconnu": "Kroki bez rozpoznanego ustawienia: %d",
+  "Adapter au Connect": "Dostosuj do Connect",
+  "Adaptation annulée": "Dostosowanie anulowane",
+  "Seuls ces étapes, les ingrédients et les portions partent vers votre API personnelle. Rien n'est enregistré.": "Do Twojego osobistego API trafią tylko te kroki, składniki i liczba porcji. Nic nie jest zapisywane.",
+  "Demande IA en cours… Touchez de nouveau le bouton pour annuler.": "Trwa zapytanie do AI… Dotknij przycisku ponownie, aby anulować.",
+  "Revenir au brouillon sans IA": "Wróć do szkicu bez AI",
+  "Proposé par l'IA, à relire": "Propozycja AI, do sprawdzenia",
+  "Ingrédients et portions inchangés (%d)": "Składniki i porcje bez zmian (%d)",
+  "L'IA a ajouté, oublié ou déplacé une étape.": "AI dodała, pominęła lub przestawiła krok.",
+  "Étape %d : l'IA a perdu un ingrédient.": "Krok %d: AI zgubiła składnik.",
+  "Étape %d : l'IA a changé une quantité.": "Krok %d: AI zmieniła ilość.",
+  "Étape %d : l'IA propose de mixer, le texte ne le demande pas.": "Krok %d: AI proponuje miksowanie, tekst tego nie wymaga.",
+  "Texte d'origine des étapes adaptées :": "Oryginalny tekst dostosowanych kroków:",
+  "L'IA personnelle n'est pas réglée sur ce robot": "Osobista AI nie jest skonfigurowana na tym robocie"
 }

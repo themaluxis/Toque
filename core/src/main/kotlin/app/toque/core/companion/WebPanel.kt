@@ -1,5 +1,6 @@
 package app.toque.core.companion
 
+import app.toque.core.ai.AiAdapt
 import app.toque.core.i18n.tr
 import app.toque.core.recipes.ConnectImport
 import app.toque.core.recipes.Cookomix
@@ -76,6 +77,8 @@ internal class WebPanel(private val hub: CompanionHub, private val api: Companio
             seg.size == 3 && seg[0] == "recipes" && seg[2] == "trash" -> json(r) { m -> done(hub.trashRecipe(seg[1], m["version"] as? String ?: "")) }
             seg.size == 3 && seg[0] == "trash" && seg[2] == "restore" -> done(hub.hostRef().restoreRecipe(seg[1]))
             seg == listOf("import") -> json(r) { m -> preview(phone, (m["text"] as? String).orEmpty().trim()) }
+            seg == listOf("import", "adapt") -> json(r) { m -> adapt(phone, m["draft"]) }
+            seg == listOf("import", "cancel") -> json(r) { m -> find(phone, m["draft"])?.cancelled = true; done(null) }
             seg == listOf("import", "save") -> json(r) { m -> save(phone, m) }
             else -> HttpResponse.text(404, "Unknown")
         }
@@ -93,8 +96,12 @@ internal class WebPanel(private val hub: CompanionHub, private val api: Companio
         val id = UUID.randomUUID().toString()
         /** Réponse déjà donnée : un enregistrement répété (réponse perdue) ne crée pas deux recettes. */
         @Volatile var saved: HttpResponse? = null
+        @Volatile var cancelled = false
     }
-    private val drafts = ConcurrentHashMap<String, Draft>()
+    /** Par navigateur : le brouillon lu, puis, s'il l'a demandée, son adaptation. Le premier reste enregistrable. */
+    private val drafts = ConcurrentHashMap<String, List<Draft>>()
+    private fun find(phone: Phone, id: Any?) =
+        drafts[phone.id]?.firstOrNull { it.id == id && SystemCompanionClock.monoMs() - it.at < DRAFT_MS }
     private val importing = AtomicBoolean()
 
     /** Lecture d'un lien ou d'un texte. Rien n'est enregistré. Une seule à la fois pour tout le robot. */
@@ -104,7 +111,9 @@ internal class WebPanel(private val hub: CompanionHub, private val api: Companio
         try {
             val read = if (text.startsWith("http", ignoreCase = true)) hub.hostRef().readPage(text) else PageRead(ConnectImport.paste(text))
             val raw = read.recipe ?: return api.writeError(read.error ?: EditError.of(CommandResult.noAnswer()))
-            return show(phone, ConnectImport.draft(raw), raw.image?.takeIf { Cookomix.photoUrl(it) != null })
+            val d = newDraft(ConnectImport.draft(raw), raw.image?.takeIf { Cookomix.photoUrl(it) != null })
+            drafts[phone.id] = listOf(d)
+            return show(d)
         } catch (e: IllegalArgumentException) {
             return ApiError.response(422, "unreadable", tr("Import impossible. Vérifiez le lien ou collez le texte."))
         } finally {
@@ -112,18 +121,39 @@ internal class WebPanel(private val hub: CompanionHub, private val api: Companio
         }
     }
 
-    private fun show(phone: Phone, recipe: Recipe, photo: String?): HttpResponse {
-        val old = hub.hostRef().storedRecipe(recipe.id)
-        val d = Draft(recipe, photo, old?.let { RecipeEdits.version(it) }, SystemCompanionClock.monoMs())
-        drafts[phone.id] = d
-        return HttpResponse.json(200, mapOf("draft" to d.id, "recipe" to Wires.recipe(recipe).toMap(), "photo" to (photo != null),
-            "existing" to old?.let { mapOf("id" to it.id, "title" to it.title) }))
+    /** L'IA du robot, sur demande expresse. Le navigateur n'envoie que le numéro du brouillon et ne reçoit aucun secret. */
+    private fun adapt(phone: Phone, id: Any?): HttpResponse {
+        val d = find(phone, id) ?: return expired()
+        if (!importing.compareAndSet(false, true)) return ApiError.response(409, "busy", tr("Un import est déjà en cours"))
+        try {
+            d.cancelled = false
+            val read = hub.hostRef().adaptRecipe(d.recipe) { d.cancelled }
+            val p = read.proposal ?: return api.writeError(read.error ?: EditError.of(CommandResult.noAnswer()))
+            val made = newDraft(p.recipe, d.photo)
+            drafts[phone.id] = listOf(d, made)
+            return show(made, p.changes)
+        } finally {
+            importing.set(false)
+        }
     }
+
+    private fun newDraft(recipe: Recipe, photo: String?) =
+        Draft(recipe, photo, hub.hostRef().storedRecipe(recipe.id)?.let { RecipeEdits.version(it) }, SystemCompanionClock.monoMs())
+
+    private fun show(d: Draft, changes: List<AiAdapt.Change> = emptyList()): HttpResponse {
+        val old = hub.hostRef().storedRecipe(d.recipe.id)
+        return HttpResponse.json(200, mapOf("draft" to d.id, "recipe" to Wires.recipe(d.recipe).toMap(), "photo" to (d.photo != null),
+            "existing" to old?.let { mapOf("id" to it.id, "title" to it.title) },
+            "unclear" to if (d.recipe.aiAssisted) emptyList() else AiAdapt.unclear(d.recipe),
+            "changes" to changes.map { c -> mapOf("from" to c.from, "original" to c.original, "steps" to c.steps.mapIndexed { i, s ->
+                mapOf("text" to s.text, "grams" to s.weigh?.grams, "machine" to s.machine?.let { SettingWire.toMap(it) }, "reason" to c.reasons[i]) }) }))
+    }
+
+    private fun expired() = ApiError.response(410, "draft_expired", tr("Aperçu expiré : relancez l'import"))
 
     /** {"draft", "mode": "new" | "copy" | "replace", "title", "photo"}. */
     private fun save(phone: Phone, m: Map<String, Any?>): HttpResponse {
-        val d = drafts[phone.id]?.takeIf { it.id == m["draft"] && SystemCompanionClock.monoMs() - it.at < DRAFT_MS }
-            ?: return ApiError.response(410, "draft_expired", tr("Aperçu expiré : relancez l'import"))
+        val d = find(phone, m["draft"]) ?: return expired()
         synchronized(d) {
             d.saved?.let { return it }
             val mode = m["mode"]

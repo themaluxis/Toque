@@ -9,6 +9,7 @@ import app.toque.core.companion.CompanionHost
 import app.toque.core.companion.CompanionHub
 import app.toque.core.companion.CompanionStore
 import app.toque.core.companion.CookSession
+import app.toque.core.companion.AdaptRead
 import app.toque.core.companion.EditError
 import app.toque.core.companion.HttpHandler
 import app.toque.core.companion.HttpRequest
@@ -196,6 +197,12 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
         override fun writeNotes(id: String, notes: String): EditError? { mine.computeIfPresent(id) { _, r -> r.copy(notes = notes) }; return null }
         @Synchronized override fun trashRecipe(id: String, decide: (Recipe?, Boolean) -> EditError?): EditError? =
             decide(find(id), false) ?: run { mine.remove(id)?.let { trash[id] = it }; reindex(); null }
+        /** Une IA feinte : la même réponse pour chaque étape, relue par le vrai contrôle. */
+        override fun adaptRecipe(draft: Recipe, cancelled: () -> Boolean): AdaptRead = try {
+            AdaptRead(app.toque.core.ai.AiAdapt.parse(app.toque.core.json.Json.write(mapOf("steps" to app.toque.core.ai.AiAdapt.unclear(draft).map { i ->
+                mapOf("from" to i + 1, "text" to draft.steps[i].text, "weigh" to null, "reason" to "Cuisson douce, morceaux gardés entiers.",
+                    "machine" to mapOf("seconds" to 600, "speed" to 1, "tempC" to 90, "reverse" to true, "accessory" to "blade")) })), draft))
+        } catch (e: app.toque.core.ai.AiProtocol.InvalidRecipe) { AdaptRead(error = EditError(422, "ai", e.problem)) }
         override fun trashed() = trash.values.toList()
         override fun restoreRecipe(id: String): EditError? { trash.remove(id)?.let { mine[id] = it; reindex() }; return null }
         // « Arrêter la recette » depuis un téléphone : comme « abandon ».

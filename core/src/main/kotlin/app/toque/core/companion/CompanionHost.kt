@@ -71,6 +71,9 @@ class ImageData(val bytes: ByteArray, val contentType: String)
 /** Une page de recette lue par le robot, ou pourquoi elle ne l'est pas. */
 class PageRead(val recipe: Cookomix.Imported? = null, val error: EditError? = null)
 
+/** L'adaptation proposée par l'IA, ou pourquoi il n'y en a pas. */
+class AdaptRead(val proposal: app.toque.core.ai.AiAdapt.Proposal? = null, val error: EditError? = null)
+
 /**
  * Réglage à appliquer, calculé par le compagnon sur le fil de l'appli juste avant d'agir.
  * [refusal] non nul : ne rien faire et le renvoyer tel quel. Sinon MachineClient.adjust(speed,
@@ -236,6 +239,13 @@ interface CompanionHost {
     /** Lit la recette à l'adresse [url] d'un site pris en charge. Rien n'est enregistré. */
     fun readPage(url: String): PageRead =
         PageRead(error = EditError(409, "unsupported", tr("Le robot ne lit pas les pages de recettes")))
+
+    /**
+     * Fait adapter les étapes ambiguës de [draft] par l'IA personnelle du robot. Rien n'est enregistré.
+     * [cancelled] est relu pendant l'attente. Le [draft] reste à l'appelant en cas de refus.
+     */
+    fun adaptRecipe(draft: Recipe, cancelled: () -> Boolean): AdaptRead =
+        AdaptRead(error = EditError(409, "unsupported", tr("L'IA personnelle n'est pas réglée sur ce robot")))
 
     /** Télécharge la photo [url] d'un site pris en charge ; null : adresse refusée, trop lourde ou illisible. */
     fun readPhoto(url: String): ImageData? = null

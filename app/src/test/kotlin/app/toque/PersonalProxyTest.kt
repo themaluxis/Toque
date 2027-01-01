@@ -57,13 +57,16 @@ class PersonalProxyTest {
             assertTrue(AiProtocol.parseTidy(ask(Ask.TIDY), 1).groups.isEmpty())
             answer("""{"title":"Test","ingredients":[{"qty":"1","name":"riz","unit":"g"}],"servings":1,"totalMinutes":1,"language":"fr","difficulty":1,"steps":[{"text":"Peser","machine":null,"weigh":null}]}""")
             assertEquals("Test", AiProtocol.parseRecipe(ask(Ask.RECIPE)).title)
+            answer("""{"steps":[{"from":1,"text":"Cuire le riz.","machine":null,"weigh":null,"reason":"Durée absente."}]}""")
+            val draft = app.toque.core.recipes.ConnectImport.draft(app.toque.core.recipes.ConnectImport.paste("Riz\nIngrédients\n200 g riz\nÉtapes\nCuire le riz"))
+            assertTrue(app.toque.core.ai.AiAdapt.parse(ask(Ask.ADAPT), draft).recipe.aiAssisted)
             for (status in listOf(401, 302, 500, 200)) {
                 replies.add(HttpResponse(status, "text/plain", "invalid".toByteArray(), mapOf("Location" to "/wrong")))
                 assertThrows(Exception::class.java) { ask(Ask.SEARCH) }
             }
             task.cancel()
             assertThrows(Exception::class.java) { ask(Ask.SEARCH) }
-            assertEquals(List(7) { "/gateway/v1/chat/completions" }, seen.toList())
+            assertEquals(List(8) { "/gateway/v1/chat/completions" }, seen.toList())
         } finally { server.stop() }
     }
 }
