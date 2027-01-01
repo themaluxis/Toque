@@ -971,6 +971,45 @@ class RecipeRepo(private val context: Context, private val log: Logbook? = null)
         removeUnusedImage(image)
     }
 
+    private val trashDir: File by lazy { File(context.filesDir, "trash").apply { mkdirs() } }
+    private fun trashFile(id: String) = File(trashDir, java.net.URLEncoder.encode(id, "UTF-8") + ".json")
+
+    /**
+     * Met une recette perso à la corbeille : seule la recette quitte la base. Sa note, ses corrections, son favori,
+     * ses cuissons et sa photo restent, et la retrouvent avec [restoreUser]. false : pas écrite, rien n'est retiré.
+     *
+     * shortcut: la corbeille ne se vide jamais d'elle-même, à borner si elle grossit (quelques Ko par recette).
+     */
+    fun trashUser(id: String): Boolean {
+        val r = get(id)?.takeIf { UserRecipes.isUser(id) } ?: return false
+        val file = trashFile(id)
+        try {
+            val part = File(trashDir, file.name + ".part")
+            part.writeText(RecipeCodec.encode(r))
+            if (!part.renameTo(file)) return false
+        } catch (e: java.io.IOException) {
+            return false
+        }
+        cacheVersion.incrementAndGet()
+        recipeCache.remove(id)
+        change(Change(0, id, null, null)) { db -> db.delete("recipes", "id = ?", arrayOf(id)) }
+        return true
+    }
+
+    /** Les recettes de la corbeille, la dernière jetée d'abord. */
+    fun trashed(): List<Recipe> = trashDir.listFiles { f -> f.name.endsWith(".json") }.orEmpty().sortedByDescending { it.lastModified() }
+        .mapNotNull { f -> try { RecipeCodec.decode(f.readText()) } catch (e: Exception) { null } }
+
+    /** Remet [id] dans « Mes recettes » ; false : absente de la corbeille, ou une recette porte déjà cet identifiant. */
+    fun restoreUser(id: String): Boolean {
+        val r = trashed().firstOrNull { it.id == id } ?: return false
+        if (get(id) != null) return false
+        saveUser(r)
+        // Le fichier part derrière l'écriture en base : une coupure entre les deux ne perd pas la recette.
+        exec.execute { if (readRecipe(helper.readableDatabase, id) != null) trashFile(id).delete() }
+        return true
+    }
+
     /** Un changement de recette perso : noté en attente, appliqué à l'index en mémoire, puis écrit par [write]. */
     private fun change(c0: Change, write: (SQLiteDatabase) -> Unit) {
         val c = synchronized(lock) {

@@ -1,10 +1,19 @@
 package app.toque.core.companion
 
+import app.toque.core.i18n.tr
+import app.toque.core.recipes.ConnectImport
+import app.toque.core.recipes.Cookomix
+import app.toque.core.recipes.Recipe
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
-/** Accès local éphémère. Le navigateur ne reçoit aucun droit de lancement. */
-internal class WebPanel(private val hub: CompanionHub) {
+/**
+ * Accès local éphémère. Le navigateur ne reçoit aucun droit de lancement. Ses recettes passent par les
+ * routes du Compagnon ([CompanionApi.route]), limitées à [READ] et [WRITE] ; écrire demande le droit
+ * « Gérer mes recettes » ([Phone.recipes]), donné sur le robot.
+ */
+internal class WebPanel(private val hub: CompanionHub, private val api: CompanionApi) {
     private data class Ticket(val nonce: String, val issued: Long, val start: Long, val state: String)
     private val tickets = ConcurrentHashMap<String, Ticket>()
     private val page by lazy { javaClass.getResourceAsStream("/toque-web.html")!!.use { it.readBytes() } }
@@ -12,7 +21,7 @@ internal class WebPanel(private val hub: CompanionHub) {
     fun handle(r: HttpRequest): HttpResponse {
         if (r.path == "/web" && r.method == "GET") return HttpResponse(200, "text/html; charset=utf-8", page,
             mapOf("Referrer-Policy" to "no-referrer", "X-Frame-Options" to "DENY",
-                "Content-Security-Policy" to "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"))
+                "Content-Security-Policy" to "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'self'; frame-ancestors 'none'"))
         if (r.header("x-toque") != "1" || r.method != "POST" ||
             r.header("origin") != "http://" + r.header("host")) return HttpResponse.text(403, "Origin")
         if (r.path == "/web/pair") {
@@ -21,6 +30,10 @@ internal class WebPanel(private val hub: CompanionHub) {
         }
         val phone = hub.pairing.authenticate(r.header("authorization")?.removePrefix("Bearer "))
             ?.takeIf { it.method == "web" } ?: return HttpResponse.text(401, "Pair")
+        when (r.segments.getOrNull(1)) {
+            "read" -> return read(r, phone)
+            "write" -> return write(r, phone)
+        }
         val state = hub.state(phone)
         val job = state.job
         val now = SystemCompanionClock.monoMs()
@@ -29,7 +42,7 @@ internal class WebPanel(private val hub: CompanionHub) {
             val ticket = Ticket(UUID.randomUUID().toString(), now, job?.startedAt ?: 0L, job?.state.orEmpty())
             tickets[phone.id] = ticket
             return HttpResponse.json(200, mapOf("machine" to state.machine.toMap(), "job" to job?.toMap(),
-                "session" to state.session?.toMap(), "can" to state.can.toMap(), "readOnly" to phone.readOnly,
+                "session" to state.session?.toMap(), "can" to state.can.toMap(), "readOnly" to phone.readOnly, "recipes" to phone.recipes,
                 "ticket" to ticket.nonce, "timers" to hub.webTimers.map { listOf(it.first, maxOf(0L, it.second - now)) }))
         }
         if (phone.readOnly) return HttpResponse.text(403, "Read only")
@@ -42,5 +55,101 @@ internal class WebPanel(private val hub: CompanionHub) {
             else -> return HttpResponse.text(404, "Unknown")
         }
         return HttpResponse.json(if (result.ok) 200 else 409, mapOf("ok" to result.ok))
+    }
+
+    // ------------------------------------------------------------------ recettes
+
+    private fun read(r: HttpRequest, phone: Phone): HttpResponse {
+        val seg = r.segments.drop(2)
+        if (seg == listOf("trash")) return HttpResponse.json(200, mapOf("items" to hub.hostRef().trashed().map { mapOf("id" to it.id, "title" to it.title) }))
+        val known = seg == listOf("recipes") || seg == listOf("editor") || (seg.size == 2 && seg[0] == "recipes") ||
+            (seg.size == 3 && seg[0] == "recipes" && seg[2] in READ)
+        return if (known) api.route(seg, "GET", r, phone) else HttpResponse.text(404, "Unknown")
+    }
+
+    private fun write(r: HttpRequest, phone: Phone): HttpResponse {
+        if (!phone.recipes) return ApiError.response(403, "recipes_right", tr("Autorisez « Gérer mes recettes » pour ce navigateur, sur le robot"))
+        val seg = r.segments.drop(2)
+        return when {
+            seg == listOf("recipes") || (seg.size == 3 && seg[0] == "recipes" && seg[2] in WRITE) -> api.route(seg, "POST", r, phone)
+            seg.size == 3 && seg[0] == "recipes" && seg[2] == "fork" -> api.createRecipe(r, phone, seg[1])
+            seg.size == 3 && seg[0] == "recipes" && seg[2] == "trash" -> json(r) { m -> done(hub.trashRecipe(seg[1], m["version"] as? String ?: "")) }
+            seg.size == 3 && seg[0] == "trash" && seg[2] == "restore" -> done(hub.hostRef().restoreRecipe(seg[1]))
+            seg == listOf("import") -> json(r) { m -> preview(phone, (m["text"] as? String).orEmpty().trim()) }
+            seg == listOf("import", "save") -> json(r) { m -> save(phone, m) }
+            else -> HttpResponse.text(404, "Unknown")
+        }
+    }
+
+    private fun json(r: HttpRequest, then: (Map<String, Any?>) -> HttpResponse): HttpResponse {
+        val (m, err) = api.body(r)
+        return err ?: then(m!!)
+    }
+
+    private fun done(e: EditError?) = if (e == null) HttpResponse.json(200, mapOf("ok" to true)) else api.writeError(e)
+
+    /** Un import lu, pas encore enregistré : gardé ici, le navigateur ne renvoie que son numéro. */
+    private class Draft(val recipe: Recipe, val photo: String?, val version: String?, val at: Long) {
+        val id = UUID.randomUUID().toString()
+        /** Réponse déjà donnée : un enregistrement répété (réponse perdue) ne crée pas deux recettes. */
+        @Volatile var saved: HttpResponse? = null
+    }
+    private val drafts = ConcurrentHashMap<String, Draft>()
+    private val importing = AtomicBoolean()
+
+    /** Lecture d'un lien ou d'un texte. Rien n'est enregistré. Une seule à la fois pour tout le robot. */
+    private fun preview(phone: Phone, text: String): HttpResponse {
+        if (text.isEmpty() || text.length > 64_000) return ApiError.response(400, "bad_request", tr("Import impossible. Vérifiez le lien ou collez le texte."))
+        if (!importing.compareAndSet(false, true)) return ApiError.response(409, "busy", tr("Un import est déjà en cours"))
+        try {
+            val read = if (text.startsWith("http", ignoreCase = true)) hub.hostRef().readPage(text) else PageRead(ConnectImport.paste(text))
+            val raw = read.recipe ?: return api.writeError(read.error ?: EditError.of(CommandResult.noAnswer()))
+            return show(phone, ConnectImport.draft(raw), raw.image?.takeIf { Cookomix.photoUrl(it) != null })
+        } catch (e: IllegalArgumentException) {
+            return ApiError.response(422, "unreadable", tr("Import impossible. Vérifiez le lien ou collez le texte."))
+        } finally {
+            importing.set(false)
+        }
+    }
+
+    private fun show(phone: Phone, recipe: Recipe, photo: String?): HttpResponse {
+        val old = hub.hostRef().storedRecipe(recipe.id)
+        val d = Draft(recipe, photo, old?.let { RecipeEdits.version(it) }, SystemCompanionClock.monoMs())
+        drafts[phone.id] = d
+        return HttpResponse.json(200, mapOf("draft" to d.id, "recipe" to Wires.recipe(recipe).toMap(), "photo" to (photo != null),
+            "existing" to old?.let { mapOf("id" to it.id, "title" to it.title) }))
+    }
+
+    /** {"draft", "mode": "new" | "copy" | "replace", "title", "photo"}. */
+    private fun save(phone: Phone, m: Map<String, Any?>): HttpResponse {
+        val d = drafts[phone.id]?.takeIf { it.id == m["draft"] && SystemCompanionClock.monoMs() - it.at < DRAFT_MS }
+            ?: return ApiError.response(410, "draft_expired", tr("Aperçu expiré : relancez l'import"))
+        synchronized(d) {
+            d.saved?.let { return it }
+            val mode = m["mode"]
+            if (mode != "new" && mode != "copy" && mode != "replace") return ApiError.response(400, "bad_request", "Invalid mode")
+            val title = (m["title"] as? String ?: d.recipe.title).replace(Regex("\\s+"), " ").trim().take(RecipeEdits.MAX_TITLE)
+            val recipe = d.recipe.copy(title = title, id = if (mode == "copy") "perso-web-" + UUID.randomUUID() else d.recipe.id)
+            val w = hub.saveImport(phone, recipe, if (mode == "replace") d.version ?: "" else null)
+            val saved = w.saved ?: return api.written(w)
+            // La recette est enregistrée même si sa photo échoue : le navigateur le dit.
+            val photoOk = m["photo"] != true || d.photo == null ||
+                hub.hostRef().readPhoto(d.photo)?.let { hub.savePhoto(saved.id, it.bytes, it.contentType) == null } == true
+            return HttpResponse.json(200, mapOf("id" to saved.id, "photoFailed" to !photoOk)).also { d.saved = it }
+        }
+    }
+
+    /** Un grand corps seulement avec le droit d'écrire, vérifié avant de le lire. */
+    fun maxBodyBytes(method: String, segments: List<String>, headers: Map<String, String>): Int? {
+        if (method != "POST" || segments.getOrNull(1) != "write") return null
+        val phone = hub.pairing.authenticate(headers["authorization"]?.removePrefix("Bearer "))
+        if (phone?.recipes != true) return null
+        return if (segments.lastOrNull() == "image") CompanionApi.MAX_PHOTO_BODY_BYTES else RecipeEdits.MAX_BODY_BYTES
+    }
+
+    private companion object {
+        val READ = setOf("image", "edit")
+        val WRITE = setOf("edit", "copy", "notes", "image", "servings", "favorite")
+        const val DRAFT_MS = 30 * 60_000L
     }
 }

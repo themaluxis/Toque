@@ -237,6 +237,12 @@ class CompanionScreensTest {
         return null
     }
 
+    private fun press(text: String) {
+        var n: View = findText(activity.window.decorView, text)!!
+        while (!n.isClickable) n = n.parent as View
+        n.performClick()
+    }
+
     private fun start() {
         val app = androidx_free_app()
         // Base simulée (mode démo) : le vrai service machine, lié dans le même processus.
@@ -673,6 +679,35 @@ class CompanionScreensTest {
         assertEquals(count - 1, hub.pairing.list.size)
         assertTrue(activity.current === pairingScreen)
         assertTrue(hub.pairing.isOpen)
+        activity.home()
+
+        // Navigateur relié par le code affiché (sans caméra) ; son droit d'écrire les recettes se donne ici, à part.
+        val web = PairingScreen(activity)
+        activity.push(web)
+        press("Sur le téléphone · Android ⇄ Web")
+        waitFor("code web") { hub.pairing.current?.webOnly == true && hub.port > 0 }
+        shot("08b-appairage-web")
+        val code = hub.pairing.current!!.code
+        assertNotNull(findText(activity.window.decorView, code.substring(0, 3) + " " + code.substring(3)))
+        val answer = offMain {
+            java.net.Socket("127.0.0.1", hub.port).use { s ->
+                val at = "127.0.0.1:${hub.port}"
+                s.getOutputStream().write("POST /web/pair HTTP/1.1\r\nHost: $at\r\nOrigin: http://$at\r\nX-Toque: 1\r\nContent-Length: 6\r\nConnection: close\r\n\r\n$code".toByteArray())
+                s.getInputStream().readBytes().toString(Charsets.UTF_8)
+            }
+        }
+        assertTrue(answer, answer.startsWith("HTTP/1.1 200"))
+        waitFor("retour à l'accueil") { activity.current is HomeScreen }
+        fun browser() = hub.pairing.list.first { it.method == "web" }
+        assertFalse(browser().recipes)
+        activity.push(PairingScreen(activity))
+        idle(3)
+        press("Gérer mes recettes : refusé")
+        idle(3)
+        assertTrue(browser().recipes)
+        assertTrue(browser().readOnly)
+        assertNotNull(findText(activity.window.decorView, "Gérer mes recettes : autorisé"))
+        shot("08c-navigateur-recettes")
         activity.home()
 
         // « Cuisiner » depuis la fiche de la recette reçue : elle quitte l'accueil.

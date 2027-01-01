@@ -447,6 +447,35 @@ class RecipeRepoTest {
         assertFalse(file.exists())
     }
 
+    @Test fun theTrashGivesBackTheRecipeWithItsNoteStarAndPhoto() {
+        val repo = newRepo()
+        repo.load()
+        waitFor("catalogue") { repo.loaded }
+        val name = RecipeRepo.PHONE_PHOTO + "perso-a-1.jpg"
+        java.io.File(repo.imagesDir, name).writeBytes(byteArrayOf(1))
+        repo.photoSaved(name)
+        repo.saveUser(Recipe(id = "perso-a", title = "À moi", servings = 4, image = name, steps = listOf(Step("Servir."))))
+        repo.setFavorite("perso-a", true)
+        repo.setAdjustments("perso-a", RecipeAdjustments(note = "Moins de sel"))
+        assertTrue(repo.trashUser("perso-a"))
+        assertNull(repo.get("perso-a"))
+        waitFor("liste vide") { repo.index.entry("perso-a") == null }
+        assertEquals(listOf("perso-a"), repo.trashed().map { it.id })
+        assertFalse("seulement les recettes perso", repo.trashUser("lidl-1"))
+        // Après un redémarrage aussi.
+        closeAll()
+        val again = newRepo()
+        again.load()
+        waitFor("catalogue") { again.loaded }
+        assertTrue(again.restoreUser("perso-a"))
+        assertFalse(again.restoreUser("perso-a"))
+        assertEquals("À moi", again.get("perso-a")!!.title)
+        assertTrue(again.isFavorite("perso-a"))
+        assertEquals("Moins de sel", again.adjustmentsOf("perso-a").note)
+        assertTrue(java.io.File(again.imagesDir, name).isFile)
+        waitFor("corbeille vidée") { again.trashed().isEmpty() }
+    }
+
     /** Deux recettes à la même photo supprimées coup sur coup : la photo part. Une image d'une autre source reste. */
     @Test fun imagesLeaveWithTheirRecipesAndNoOthers() {
         val repo = newRepo()

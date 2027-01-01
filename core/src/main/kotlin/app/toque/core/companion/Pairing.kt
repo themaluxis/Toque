@@ -52,6 +52,11 @@ data class Phone(
      * commande rien (ni pause, ni arrêt, ni tare, ni recette envoyée). Pour un écran mural ou la domotique.
      */
     val readOnly: Boolean = false,
+    /**
+     * Navigateur web ([method] « web ») qui peut écrire les recettes ([PairingManager.setRecipes]), sans rapport
+     * avec [readOnly] : ce droit ne commande jamais la machine. Donné sur le robot seulement.
+     */
+    val recipes: Boolean = false,
 ) {
     /** « Téléphone N », dans la langue du robot : le nom d'un téléphone à qui on n'en a pas donné. */
     val defaultName: String get() = tr("Téléphone %d", number)
@@ -214,6 +219,18 @@ class PairingManager(
         return true
     }
 
+    /** Donne ([on]) ou retire au navigateur [id] le droit d'écrire les recettes ; false : pas un navigateur appairé. */
+    fun setRecipes(id: String, on: Boolean): Boolean {
+        synchronized(lock) {
+            val i = phones.indexOfFirst { it.id == id && it.method == "web" }
+            if (i < 0) return false
+            phones[i] = phones[i].copy(recipes = on)
+            saveLocked()
+        }
+        fire(phoneListeners)
+        return true
+    }
+
     fun remove(id: String): Boolean {
         val removed = synchronized(lock) {
             val ok = phones.removeAll { it.id == id }
@@ -321,7 +338,11 @@ class PairingManager(
     /** Appairage par le secret du QR code. */
     fun pairWithSecret(secret: String): PairResult = pair(null, secret.trim())
 
-    internal fun pairWeb(secret: String) = pair(null, secret, web = true)
+    /** Navigateur : le secret du QR code, ou les six chiffres affichés (ordinateur sans caméra), mêmes essais limités. */
+    internal fun pairWeb(proof: String): PairResult {
+        val code = proof.trim().replace(" ", "")
+        return if (code.length == 6 && code.all { it in '0'..'9' }) pair(code, null, web = true) else pair(null, proof, web = true)
+    }
 
     private fun pair(code: String?, secret: String?, web: Boolean = false): PairResult {
         var pairingChanged = false
@@ -391,7 +412,7 @@ class PairingManager(
                 val number = (m["number"] as? Number)?.toInt() ?: continue
                 phones += Phone(id, number, hash, (m["pairedAt"] as? Number)?.toLong() ?: 0L,
                     (m["lastSeenAt"] as? Number)?.toLong() ?: 0L, m.str("method") ?: "code", cleanLabel(m.str("label").orEmpty()),
-                    m["readOnly"] == true)
+                    m["readOnly"] == true, m["recipes"] == true)
             }
         } catch (t: Throwable) {
             log("liste des téléphones illisible : $t")
@@ -405,7 +426,7 @@ class PairingManager(
             "phones" to phones.map {
                 linkedMapOf<String, Any?>("id" to it.id, "number" to it.number, "tokenHash" to it.tokenHash,
                     "pairedAt" to it.pairedAt, "lastSeenAt" to it.lastSeenAt, "method" to it.method, "label" to it.label)
-                    .apply { if (it.readOnly) put("readOnly", true) }
+                    .apply { if (it.readOnly) put("readOnly", true); if (it.recipes) put("recipes", true) }
             },
         )
         try {

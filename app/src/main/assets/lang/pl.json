@@ -1480,5 +1480,17 @@
   "J'ai vérifié l'eau, lancer": "Woda sprawdzona, uruchom",
   "Une étape qui chauffe davantage, accélère au-delà de la vitesse 3 ou reste à vérifier attend toujours un appui.": "Krok, który grzeje mocniej, przyspiesza powyżej prędkości 3 lub wymaga sprawdzenia, zawsze czeka na naciśnięcie.",
   "État inconnu": "Stan nieznany",
-  "Cuisson interrompue : « %s » ne reprend pas. Vérifiez le bol avant de relancer.": "Gotowanie przerwane: „%s” nie zostanie wznowione. Sprawdź naczynie przed ponownym uruchomieniem."
+  "Cuisson interrompue : « %s » ne reprend pas. Vérifiez le bol avant de relancer.": "Gotowanie przerwane: „%s” nie zostanie wznowione. Sprawdź naczynie przed ponownym uruchomieniem.",
+  "Gérer mes recettes : autorisé": "Zarządzanie moimi przepisami: dozwolone",
+  "Gérer mes recettes : refusé": "Zarządzanie moimi przepisami: niedozwolone",
+  "Sans caméra : ouvrez l'adresse, tapez ce code": "Bez aparatu: otwórz adres i wpisz ten kod",
+  "Cette recette ne peut pas être restaurée": "Nie można przywrócić tego przepisu",
+  "Le robot n'a pas pu enregistrer la recette": "Robot nie mógł zapisać przepisu",
+  "Le robot ne lit pas les pages de recettes": "Robot nie czyta stron z przepisami",
+  "Le robot n'a pas de corbeille": "Robot nie ma kosza",
+  "Cette recette est déjà dans Mes recettes": "Ten przepis jest już w Moich przepisach",
+  "Recette en attente sur le robot": "Przepis czeka na robocie",
+  "Autorisez « Gérer mes recettes » pour ce navigateur, sur le robot": "Zezwól tej przeglądarce na „Zarządzanie moimi przepisami” na robocie",
+  "Un import est déjà en cours": "Import jest już w toku",
+  "Aperçu expiré : relancez l'import": "Podgląd wygasł: uruchom import ponownie"
 }

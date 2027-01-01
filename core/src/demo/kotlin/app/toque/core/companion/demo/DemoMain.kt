@@ -9,11 +9,13 @@ import app.toque.core.companion.CompanionHost
 import app.toque.core.companion.CompanionHub
 import app.toque.core.companion.CompanionStore
 import app.toque.core.companion.CookSession
+import app.toque.core.companion.EditError
 import app.toque.core.companion.HttpHandler
 import app.toque.core.companion.HttpRequest
 import app.toque.core.companion.HttpResponse
 import app.toque.core.companion.HttpServer
 import app.toque.core.companion.ImageData
+import app.toque.core.companion.RecipeWrite
 import app.toque.core.companion.ServingsReply
 import app.toque.core.companion.ServingsChange
 import app.toque.core.companion.RobotInfo
@@ -119,7 +121,12 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
         freshMs = (800 * fast).toLong(), staleMs = (1_500 * fast).toLong(), maxTickGapMs = (500 * fast).toLong(),
     )
     @Volatile private var lastSnap = Snapshot()
-    private val index = SearchIndex(DemoCatalog.recipes)
+    @Volatile private var index = SearchIndex(DemoCatalog.recipes)
+    /** Recettes perso écrites pendant la démo, et la corbeille : en mémoire. */
+    private val mine = java.util.concurrent.ConcurrentHashMap<String, Recipe>()
+    private val trash = java.util.concurrent.ConcurrentHashMap<String, Recipe>()
+    private fun find(id: String): Recipe? = mine[id] ?: DemoCatalog.byId[id]
+    private fun reindex() { index = SearchIndex(mine.values + DemoCatalog.recipes) }
     @Volatile var alive = true
         private set
 
@@ -157,16 +164,16 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
         }
         override fun catalog(query: CatalogQuery): CatalogPageWire =
             CatalogSearch.page(index, query, DemoCatalog.recent, DemoCatalog.frequent)
-        override fun recipe(id: String): Recipe? = DemoCatalog.byId[id]?.let { r -> servings[id]?.let { r.forServings(it) } ?: r }
+        override fun recipe(id: String): Recipe? = find(id)?.let { r -> servings[id]?.let { r.forServings(it) } ?: r }
             ?.let { r -> favorites[id]?.let { r.copy(favorite = it) } ?: r }
         override fun image(recipeId: String): ImageData? = DemoCatalog.image(recipeId)?.let { ImageData(it, "image/png") }
-        override fun baseServings(recipeId: String): Int = DemoCatalog.byId[recipeId]?.servings ?: 0
+        override fun baseServings(recipeId: String): Int = find(recipeId)?.servings ?: 0
         // Pas de corrections dans la démo : la recette du catalogue.
-        override fun baseRecipe(id: String): Recipe? = DemoCatalog.byId[id]
+        override fun baseRecipe(id: String): Recipe? = find(id)
         // Nombre de personnes : gardé en mémoire, comme les adaptations du robot.
         override fun setServings(recipeId: String, people: Int, stillAllowed: () -> Boolean): ServingsReply {
             if (!stillAllowed()) return ServingsReply(refusal = ServingsChange.cooking())
-            val r = DemoCatalog.byId[recipeId]
+            val r = find(recipeId)
             ServingsChange.check(r, people)?.let { return ServingsReply(refusal = it) }
             if (people == r!!.servings) servings.remove(recipeId) else servings[recipeId] = people
             return ServingsReply(recipe(recipeId), r.servings)
@@ -174,12 +181,23 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
         // Favoris : gardés en mémoire, la liste et les fiches suivent (comme RecipeRepo.setFavorite).
         override val setsFavorites get() = true
         override fun setFavorite(recipeId: String, favorite: Boolean): CommandResult {
-            if (DemoCatalog.byId[recipeId] == null) return CommandResult.refuse("not_found", "Recette introuvable")
+            if (find(recipeId) == null) return CommandResult.refuse("not_found", "Recette introuvable")
             favorites[recipeId] = favorite
             index.entry(recipeId)?.favorite = favorite
             println("[robot] favori ${if (favorite) "ajouté" else "retiré"} : $recipeId")
             return CommandResult.OK
         }
+        override val writesRecipes get() = true
+        override val writesMachineSteps get() = true
+        override val writesNotes get() = true
+        override fun storedRecipe(id: String): Recipe? = find(id)
+        @Synchronized override fun writeRecipe(id: String, decide: (Recipe?, Boolean) -> RecipeWrite): RecipeWrite =
+            decide(find(id), false).also { w -> w.saved?.let { mine[it.id] = it; reindex() } }
+        override fun writeNotes(id: String, notes: String): EditError? { mine.computeIfPresent(id) { _, r -> r.copy(notes = notes) }; return null }
+        @Synchronized override fun trashRecipe(id: String, decide: (Recipe?, Boolean) -> EditError?): EditError? =
+            decide(find(id), false) ?: run { mine.remove(id)?.let { trash[id] = it }; reindex(); null }
+        override fun trashed() = trash.values.toList()
+        override fun restoreRecipe(id: String): EditError? { trash.remove(id)?.let { mine[id] = it; reindex() }; return null }
         // « Arrêter la recette » depuis un téléphone : comme « abandon ».
         override val stopsRecipes get() = true
         override fun stopRecipe(): CommandResult =
@@ -239,6 +257,8 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
         return try {
             when (w[0]) {
                 "help" -> HELP
+                "web-recipes" -> "${hub.pairing.list.count { hub.setPhoneRecipes(it.id, w.getOrNull(1) != "off") }} navigateur(s)"
+                "web-code" -> hub.pairing.open(webOnly = true).code
                 "web" -> "http://127.0.0.1:$port/web#" + hub.pairing.open(webOnly = true).secret
                 "pair" -> {
                     val o = hub.pairing.open()
@@ -321,6 +341,7 @@ class Demo(private val port: Int, private val lan: Boolean, fast: Double, privat
               pair                 ouvrir l'appairage : affiche le code et le texte du QR code
               close-pairing        fermer l'appairage
               phones / unpair N|all  téléphones appairés
+              web / web-code       relier un navigateur ; web-recipes [off] : son droit d'écrire les recettes
               launch               lancer la recette reçue (ou le velouté s'il n'y en a pas)
               next                 étape suivante : pesée relevée, étape à la main faite, étape machine lancée
               confirm              lancer l'étape en confirmant le mixage à chaud

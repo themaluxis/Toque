@@ -62,9 +62,22 @@ Le jeton est chiffré avec le Keystore, lié à l'adresse et supprimé lors d'un
 
 Sur le même Wi-Fi privé, ouvrir **Appairer un téléphone** sur le robot, puis **Android ⇄ Web**. Scanner le grand QR avec l'appareil photo et ouvrir le lien dans Safari ou Chrome. Chaque appareil utilise un nouveau QR valable deux minutes et à usage unique. L'application Toque Compagnon conserve son propre appairage Android.
 
-La page locale en français présente le poids, la température, la recette, l'étape, le temps restant, les minuteurs et les alertes disponibles. Par défaut, la session est en lecture seule. Sur le robot, lever cette restriction pour permettre la pause et l'arrêt lorsque l'état le permet. Le lancement et la reprise restent sur le robot. Aucun éditeur web. Une commande non confirmée nécessite de vérifier le robot. Après une coupure ou une mise en veille, attendre un état actualisé.
+La page locale en français présente le poids, la température, la recette, l'étape, le temps restant, les minuteurs et les alertes disponibles. Par défaut, la session est en lecture seule. Sur le robot, lever cette restriction pour permettre la pause et l'arrêt lorsque l'état le permet. Le lancement et la reprise restent sur le robot. Une commande non confirmée nécessite de vérifier le robot. Après une coupure ou une mise en veille, attendre un état actualisé.
 
 Le navigateur conserve la session dans l'onglet pendant au plus 24 h. Révoquer un appareil dans la liste des téléphones. Le serveur du compagnon utilise HTTP en clair. Limiter cet usage à un réseau de confiance et ne jamais ouvrir le port sur Internet.
+
+Sans appareil photo, ouvrir l'adresse affichée sous le QR et taper les six chiffres. Cinq essais faux annulent le code.
+
+## Gérer les recettes depuis un navigateur
+
+L'onglet **Recettes** de la même page cherche, filtre et montre les recettes, avec photos et notes. Tout navigateur relié peut lire. Pour écrire, toucher sur le robot **Gérer mes recettes : refusé** sous le navigateur, dans la liste des téléphones. Ce droit ne lance, ne reprend et ne règle jamais la machine.
+
+- **Modifier.** Une recette personnelle se modifie en place. Les autres passent par **Ma version**, une copie que les synchronisations ne touchent pas. Un réglage nouveau ou changé est à vérifier sur le robot avant son premier lancement.
+- **Conflit.** Si la recette a changé entre-temps, rien n'est écrasé. Le brouillon reste dans le navigateur et peut être enregistré à part. Une recette en cuisson ou ouverte sur le robot refuse l'écriture.
+- **Importer.** Un lien Cookomix ou un texte collé donne un aperçu, sans rien enregistrer. Si la recette existe déjà, choisir de conserver, copier ou remplacer. C'est le robot qui lit la page, sans aucun identifiant.
+- **Corbeille.** Elle accepte seulement les recettes personnelles et se restaure avec note, favori et photo. Une suppression faite sur l'écran du robot reste définitive.
+
+Pour essayer la page sans robot : `bash gradlew :core:companionDemo --console=plain`, puis les commandes `web` et `web-recipes`.
 
 ## Avancer après une pesée
 

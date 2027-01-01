@@ -71,7 +71,15 @@ internal object PairedPhones {
             a.app.companion?.hub?.setPhoneReadOnly(p.id, !p.readOnly)
         }, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         row.addView(Ui.button(a, tr("Retirer"), Ui.Style.GHOST, height = 46, textSize = 16f) { remove(a, p) }, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
-        return row
+        if (p.method != "web") return row
+        // Navigateur : écrire les recettes est un droit à part, sans rapport avec les commandes de cuisson.
+        val both = Ui.vertical(a)
+        both.addView(row)
+        both.addView(Ui.button(a, if (p.recipes) tr("Gérer mes recettes : autorisé") else tr("Gérer mes recettes : refusé"),
+            if (p.recipes) Ui.Style.SECONDARY else Ui.Style.GHOST, height = 46, textSize = 16f) {
+            a.app.companion?.hub?.setPhoneRecipes(p.id, !p.recipes)
+        }, Ui.lp(Ui.WRAP, Ui.WRAP, l = 40, t = 6))
+        return both
     }
 
     /**

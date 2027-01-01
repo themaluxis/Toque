@@ -92,7 +92,7 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
 
     private val host get() = hub.hostRef()
 
-    private val web = WebPanel(hub)
+    private val web = WebPanel(hub, this)
 
     override fun handle(request: HttpRequest): HttpResponse {
         if (!hostAllowed(request.header("host"))) return ApiError.response(421, "bad_host", "Host must be an IP address")
@@ -122,6 +122,11 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
         if (phone.readOnly && method != "GET" && !(seg.size >= 2 && seg[0] == "phones" && seg[1] == "me"))
             return ApiError.response(403, "read_only", tr("Ce téléphone est en lecture seule : les commandes se font sur le robot"))
 
+        return route(seg, method, request, phone)
+    }
+
+    /** Les routes d'un appareil déjà authentifié ; [WebPanel] n'y fait passer que les siennes. */
+    internal fun route(seg: List<String>, method: String, request: HttpRequest, phone: Phone): HttpResponse {
         return when {
             seg == listOf("robot") && method == "GET" -> ok(WhoAmI(hub.robotWire(), PhoneWire.of(phone)).toMap())
             seg == listOf("state") && method == "GET" -> state(request, phone)
@@ -176,7 +181,7 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
     }
 
     /** Corps JSON (objet) ou réponse d'erreur. */
-    private fun body(r: HttpRequest): Pair<Map<String, Any?>?, HttpResponse?> {
+    internal fun body(r: HttpRequest): Pair<Map<String, Any?>?, HttpResponse?> {
         val type = r.header("content-type")?.lowercase(Locale.ROOT) ?: ""
         if (r.body.isEmpty()) return emptyMap<String, Any?>() to null
         if (!type.startsWith("application/json")) return null to ApiError.response(415, "unsupported_media_type", "Content-Type must be application/json")
@@ -357,6 +362,7 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
      * et seulement avec un en-tête Authorization : le reste garde la borne du serveur.
      */
     override fun maxBodyBytes(method: String, segments: List<String>, headers: Map<String, String>): Int? {
+        if (segments.firstOrNull() == "web") return web.maxBodyBytes(method, segments, headers)
         if (method != "POST" || headers["authorization"]?.regionMatches(0, "Bearer ", 0, 7, ignoreCase = true) != true) return null
         val recipe = segments.size == 2 && segments[0] == "api" && segments[1] == "recipes"
         val edit = segments.size == 4 && segments[0] == "api" && segments[1] == "recipes" && segments[3] == "edit"
@@ -404,9 +410,9 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
         return done()
     }
 
-    private fun writeError(e: EditError) = ApiError.response(e.status, e.code, e.message, e.field, e.step)
+    internal fun writeError(e: EditError) = ApiError.response(e.status, e.code, e.message, e.field, e.step)
 
-    private fun written(w: RecipeWrite): HttpResponse {
+    internal fun written(w: RecipeWrite): HttpResponse {
         val r = w.saved ?: return writeError(w.error ?: EditError.of(CommandResult.noAnswer()))
         return ok(hub.editableOf(r).toMap())
     }
@@ -443,10 +449,11 @@ class CompanionApi(private val hub: CompanionHub) : HttpHandler {
         return written(hub.saveRecipe(phone, id, req!!))
     }
 
-    private fun createRecipe(r: HttpRequest, phone: Phone): HttpResponse {
+    /** [basis] : voir [CompanionHub.createRecipe]. */
+    internal fun createRecipe(r: HttpRequest, phone: Phone, basis: String? = null): HttpResponse {
         val (req, err) = editRequest(r, create = true)
         if (err != null) return err
-        return written(hub.createRecipe(phone, req!!))
+        return written(hub.createRecipe(phone, req!!, basis))
     }
 
     private fun copyRecipe(id: String, phone: Phone): HttpResponse {

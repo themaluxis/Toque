@@ -1480,5 +1480,17 @@
   "J'ai vérifié l'eau, lancer": "I checked the water, start",
   "Une étape qui chauffe davantage, accélère au-delà de la vitesse 3 ou reste à vérifier attend toujours un appui.": "A step that heats more, speeds up past speed 3 or still has to be checked always waits for a press.",
   "État inconnu": "Unknown state",
-  "Cuisson interrompue : « %s » ne reprend pas. Vérifiez le bol avant de relancer.": "Cooking interrupted: “%s” will not resume. Check the bowl before starting again."
+  "Cuisson interrompue : « %s » ne reprend pas. Vérifiez le bol avant de relancer.": "Cooking interrupted: “%s” will not resume. Check the bowl before starting again.",
+  "Gérer mes recettes : autorisé": "Manage my recipes: allowed",
+  "Gérer mes recettes : refusé": "Manage my recipes: not allowed",
+  "Sans caméra : ouvrez l'adresse, tapez ce code": "No camera: open the address, type this code",
+  "Cette recette ne peut pas être restaurée": "This recipe cannot be restored",
+  "Le robot n'a pas pu enregistrer la recette": "The robot could not save the recipe",
+  "Le robot ne lit pas les pages de recettes": "The robot does not read recipe pages",
+  "Le robot n'a pas de corbeille": "The robot has no trash",
+  "Cette recette est déjà dans Mes recettes": "This recipe is already in My recipes",
+  "Recette en attente sur le robot": "Recipe waiting on the robot",
+  "Autorisez « Gérer mes recettes » pour ce navigateur, sur le robot": "Allow “Manage my recipes” for this browser, on the robot",
+  "Un import est déjà en cours": "An import is already running",
+  "Aperçu expiré : relancez l'import": "Preview expired: run the import again"
 }

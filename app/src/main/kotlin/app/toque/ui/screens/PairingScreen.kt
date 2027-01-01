@@ -280,10 +280,10 @@ class PairingScreen(a: MainActivity) : Screen(a) {
                     null
                 }
             }
-            codeHint.text = if (webMode) "Safari · 24 h" else tr("Ou saisissez ce code sur le téléphone")
-            codeText.text = if (webMode) "Web" else live!!.code.let { it.substring(0, 3) + " " + it.substring(3) }
+            codeHint.text = if (webMode) tr("Sans caméra : ouvrez l'adresse, tapez ce code") else tr("Ou saisissez ce code sur le téléphone")
+            codeText.text = live!!.code.let { it.substring(0, 3) + " " + it.substring(3) }
             val port = comp!!.hub.port
-            addressText.text = tr("Adresse du robot : %s", if (port == CompanionHub.DEFAULT_PORT) address!! else "$address:$port")
+            addressText.text = if (webMode) "http://$address:$port/web" else tr("Adresse du robot : %s", if (port == CompanionHub.DEFAULT_PORT) address!! else "$address:$port")
             val left = live!!.expiresMono - SystemCompanionClock.monoMs()
             validLabel.text = tr("Valable encore")
             validLabel.setTextColor(Ui.TEXT2)

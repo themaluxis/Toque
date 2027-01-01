@@ -21,6 +21,7 @@ import app.toque.core.companion.ImageData
 import app.toque.core.companion.OwnStepWrite
 import app.toque.core.companion.PhotoSize
 import app.toque.core.companion.OwnStepsRead
+import app.toque.core.companion.PageRead
 import app.toque.core.companion.RecipeWrite
 import app.toque.core.companion.StartCommand
 import app.toque.core.companion.ServingsChange
@@ -36,6 +37,7 @@ import app.toque.core.recipes.adjusted
 import app.toque.core.recipes.corrected
 import app.toque.core.robot.RecipeCompat
 import app.toque.core.robot.RobotProfiles
+import app.toque.recipes.PageFetch
 import app.toque.recipes.RecipeRepo
 import app.toque.ui.Ui
 import app.toque.ui.screens.CookScreen
@@ -426,6 +428,42 @@ class RobotHost(
             0
         } finally {
             tmp.delete()
+        }
+    }
+
+    override fun readPage(url: String): PageRead = try {
+        PageRead(PageFetch.recipe(app, url))
+    } catch (e: Exception) {
+        PageRead(error = EditError(422, "unreadable", PageFetch.message(e)))
+    }
+
+    override fun readPhoto(url: String): ImageData? = try {
+        PageFetch.photo(app, url).let { b -> contentType(b)?.let { ImageData(b, it) } }
+    } catch (e: Exception) {
+        null
+    }
+
+    override fun trashRecipe(id: String, decide: (stored: Recipe?, inEditor: Boolean) -> EditError?): EditError? = onMain {
+        val stored = if (id.length > MAX_ID) null else app.recipes.get(id)
+        decide(stored, RecipeEditScreen.isEditing(id))
+            ?: if (app.recipes.trashUser(id)) null.also { app.log.write("compagnon", "recette mise à la corbeille depuis un navigateur : $id") }
+            else EditError(500, "storage", tr("Le robot n'a pas pu enregistrer la recette"))
+    }
+
+    override fun trashed(): List<Recipe> = app.recipes.trashed()
+
+    override fun restoreRecipe(id: String): EditError? = onMain {
+        if (app.recipes.restoreUser(id)) null else EditError(409, "not_restored", tr("Cette recette ne peut pas être restaurée"))
+    }
+
+    /** D'un bloc sur le fil principal, comme l'éditeur du robot ; jamais exécuté s'il n'a pas pu commencer à temps. */
+    private fun onMain(act: () -> EditError?): EditError? {
+        class Out(val error: EditError?)
+        val o = HostCalls.attempt<Out>(post, timeout) { done -> done(Out(act())) }
+        return when {
+            o.done -> o.value?.error
+            o.skipped -> EditError.of(CommandResult.timeout())
+            else -> EditError.of(CommandResult.noAnswer())
         }
     }
 

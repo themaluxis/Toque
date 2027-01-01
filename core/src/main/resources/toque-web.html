@@ -2,40 +2,78 @@
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toque · Connect</title>
 <style>
-*{box-sizing:border-box}body{margin:0 auto;max-width:560px;background:#f4f3ea;color:#143c33;padding:24px 18px;font:17px system-ui}
-header,section,footer{display:flex;gap:12px;align-items:center}header{justify-content:space-between}
-article,section div{padding:18px;border-radius:20px;background:white;margin:10px 0}
-article{background:#12483c;color:#fff;padding:24px}h1{font-size:28px}h2{font-size:24px;margin:12px 0}
-small{opacity:.8}strong{display:block;font-size:30px;margin-top:8px;font-variant-numeric:tabular-nums}
-section div,button{flex:1}button{border:none;border-radius:16px;font:inherit;font-weight:650;padding:18px 8px;background:#f7ce75;color:#173b31}
-#stop{background:#a93729;color:white}button:disabled{opacity:.33}#warning{color:#972d21}#timers{white-space:pre-line}p{overflow-wrap:anywhere}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:720px;background:#f4f3ea;color:#143c33;padding:20px 16px 40px;font:17px system-ui}
+header,.pair,.row{display:flex;gap:12px;align-items:center}header{justify-content:space-between}.row{flex-wrap:wrap;margin:10px 0}
+nav{display:flex;gap:8px;margin:12px 0}
+article,.card{padding:18px;border-radius:20px;background:white;margin:10px 0}
+article{background:#12483c;color:#fff;padding:24px}h1{font-size:28px;margin:0}h2{font-size:24px;margin:12px 0}h3{font-size:18px;margin:16px 0 6px}
+small,.soft{opacity:.8}strong.big{display:block;font-size:30px;margin-top:8px;font-variant-numeric:tabular-nums}
+.pair>*{flex:1}
+button{border:none;border-radius:14px;font:inherit;font-weight:650;padding:14px 16px;min-height:48px;background:#f7ce75;color:#173b31;cursor:pointer}
+button.plain,nav button{background:#e4e5d8}nav button[aria-selected=true],button[aria-pressed=true]{background:#12483c;color:#fff}
+#stop,.danger{background:#a93729;color:white}button:disabled{opacity:.33}#warning,.bad{color:#972d21}#timers{white-space:pre-line}p,li{overflow-wrap:anywhere}
+#say:not(:empty){position:sticky;top:8px;z-index:1;padding:12px 14px;border-radius:12px;background:#fff;box-shadow:0 2px 10px #0003}
+:focus-visible{outline:3px solid #d08a12;outline-offset:2px}
+label{display:block;margin:10px 0}input,textarea,select{display:block;width:100%;margin-top:4px;padding:12px;border:1px solid #8b9a8f;border-radius:12px;font:inherit;background:#fff;color:inherit;min-height:48px}
+input[type=checkbox]{display:inline-block;width:22px;min-height:22px;vertical-align:middle;margin:0 8px 0 0}
+.item{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;margin:8px 0;font-weight:500}
+.thumb{width:72px;height:54px;object-fit:cover;border-radius:10px;background:#e4e5d8;flex:none}
+#photo{width:100%;max-height:320px;object-fit:cover;border-radius:20px}
+.step{border-top:1px solid #dfe0d3;padding:12px 0}.set{display:block;font-weight:650;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px}
+.note{padding:14px;border-radius:14px;background:#fbe9bd}.pre{white-space:pre-line}
 </style>
 <header><h1>Toque</h1><small id="status" role="status">Connexion…</small></header>
-<article><small id="stage">Monsieur Cuisine Connect</small><h2 id="title">Votre cuisine</h2><p id="step"></p><strong id="remaining">—</strong></article>
-<section><div>Température<strong id="temp">—</strong></div><div>Balance<strong id="weight">—</strong></div></section>
+<section id="pairing" class="card" hidden><h2>Relier ce navigateur</h2>
+<p>Sur le robot : Appairer un téléphone, puis Android ⇄ Web. Scannez le QR code ou tapez les six chiffres.</p>
+<form id="codeform"><label>Code affiché sur le robot<input id="code" inputmode="numeric" autocomplete="off" maxlength="7"></label><button>Relier</button></form></section>
+<nav id="tabs" role="tablist" hidden><button role="tab" id="tab-live" aria-controls="live" aria-selected="true">Suivi</button><button role="tab" id="tab-book" aria-controls="book" aria-selected="false">Recettes</button></nav>
+<section id="live" role="tabpanel" aria-labelledby="tab-live" hidden>
+<article><small id="stage">Monsieur Cuisine Connect</small><h2 id="title">Votre cuisine</h2><p id="step"></p><strong class="big" id="remaining">—</strong></article>
+<div class="pair"><div class="card">Température<strong class="big" id="temp">—</strong></div><div class="card">Balance<strong class="big" id="weight">—</strong></div></div>
 <p id="timers"></p><p id="warning" role="alert"></p>
-<footer><button id="pause" disabled>Pause</button><button id="stop" disabled>Arrêter</button></footer>
-<p><small id="rights"></small></p>
+<div class="pair"><button id="pause" disabled>Pause</button><button id="stop" disabled>Arrêter</button></div>
+<p><small id="rights"></small></p></section>
+<section id="book" role="tabpanel" aria-labelledby="tab-book" hidden><p id="say" role="status" aria-live="polite"></p><div id="page"></div></section>
 <script>
 const el=id=>document.getElementById(id), show=(id,value)=>el(id).textContent=value
+// Tout texte venu du robot ou d'un site passe par textContent : jamais interprété comme du HTML.
+function h(tag,props,...kids){const n=document.createElement(tag)
+  for(const [k,v] of Object.entries(props||{})) k.startsWith('on')||k in n&&k!=='list'?n[k]=v:n.setAttribute(k,v)
+  n.append(...kids.flat(9).filter(x=>x!=null&&x!==false));return n}
+const btn=(text,onclick,cls='plain')=>h('button',{type:'button',className:cls,onclick},text)
+const field=(text,input)=>h('label',{},text,input)
 const secret=location.hash.slice(1)
 history.replaceState(null,'','/web')
-let token=sessionStorage.getItem('toque')||'', busy=false, ticket='', last=0
-function duration(ms){
-  const n=Math.ceil(ms/1000)
-  return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+let token=sessionStorage.getItem('toque')||'', busy=false, ticket='', last=0, canWrite=false
+
+// ---------------------------------------------------------------- liaison
+async function send(path,body,ms,json){
+  const c=new AbortController(), timer=setTimeout(()=>c.abort(),ms)
+  try{
+    const headers={'X-Toque':'1',Authorization:'Bearer '+token}
+    if(json)headers['Content-Type']='application/json'
+    const r=await fetch('/web/'+path,{method:'POST',redirect:'error',cache:'no-store',signal:c.signal,headers,body})
+    if(r.status===401){token='';sessionStorage.removeItem('toque');panes()}
+    return r
+  }finally{clearTimeout(timer)}
 }
-function disable(){el('pause').disabled=el('stop').disabled=true; ticket=''}
-async function call(path,body=''){
-  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),4500)
-  try {
-    const response=await fetch('/web/'+path,{method:'POST',redirect:'error',cache:'no-store',signal:controller.signal,
-      headers:{'X-Toque':'1',Authorization:'Bearer '+token},body})
-    if(response.status===401 || path==='pair'&&!response.ok){token='';sessionStorage.removeItem('toque')}
-    if(!response.ok)throw Error('refus')
-    return await response.json()
-  } finally {clearTimeout(timer)}
+async function call(path,body=''){const r=await send(path,body,4500);if(!r.ok)throw Error('refus');return r.json()}
+class Refusal extends Error{constructor(e){super(e.message);this.code=e.code;this.step=e.step}}
+/** Recettes : la réponse, ou une Refusal avec le message du robot. */
+async function api(path,body,ms=15000){
+  let r
+  try{r=await send(path,body===undefined?'':JSON.stringify(body),ms,body!==undefined)}
+  catch(e){throw new Refusal({code:'network',message:'Le robot ne répond pas. Vérifiez le Wi-Fi puis réessayez.'})}
+  const d=await r.json().catch(()=>({}))
+  if(!r.ok)throw new Refusal(d.error||{code:'http',message:'Refusé par le robot ('+r.status+').'})
+  return d
 }
+
+// ---------------------------------------------------------------- suivi
+function duration(ms){const n=Math.ceil(ms/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+function disable(){el('pause').disabled=el('stop').disabled=true;ticket=''}
 function draw(s){
   const m=s.machine,j=s.job,r=s.session
   show('status',m.linkLabel||'Connecté')
@@ -48,19 +86,24 @@ function draw(s){
   show('timers',s.timers.map(([name,ms])=>name+' · '+(ms?duration(ms):'Terminé')).join('\n'))
   show('warning',m.faultMessage||(m.lidOpen?'Couvercle ouvert':''))
   show('rights',s.readOnly?'Lecture seule · Autorisations sur le robot':'Départ et reprise sur le robot')
-  ticket=s.ticket;last=Date.now()
+  canWrite=s.recipes;ticket=s.ticket;last=Date.now()
   for(const key of ['pause','stop']) el(key).disabled=s.readOnly||!s.can[key].allowed
+}
+function panes(){
+  const book=el('tab-book').getAttribute('aria-selected')==='true'
+  el('pairing').hidden=!!token;el('tabs').hidden=!token
+  el('live').hidden=!token||book;el('book').hidden=!token||!book
 }
 async function refresh(action,body){
   if(busy||document.hidden)return
   busy=true
   try{
-    if(action==='pair'){token=(await call(action,body)).token;sessionStorage.setItem('toque',token)}
+    if(action==='pair'){token=(await call(action,body)).token;sessionStorage.setItem('toque',token);panes()}
     else if(action)await call(action,body)
     if(!token)throw Error()
     const state=await call('state')
     if(!document.hidden)draw(state)
-  }catch(e){disable();show('status',token?'État non actualisé':'Scannez un nouveau QR Web')
+  }catch(e){disable();show('status',token?'État non actualisé':action==='pair'?'Code refusé ou expiré':'Non relié')
     if(action&&action!=='pair')alert('Commande non confirmée. Vérifiez le robot.')}
   finally{busy=false}
 }
@@ -68,7 +111,223 @@ for(const key of ['pause','stop'])el(key).onclick=()=>{
   if(!ticket||busy||Date.now()-last>4500)return
   const proof=ticket;disable();refresh(key,proof)
 }
+el('codeform').onsubmit=e=>{e.preventDefault();refresh('pair',el('code').value.replace(/\s/g,''));el('code').value=''}
+for(const key of ['live','book'])el('tab-'+key).onclick=()=>{
+  for(const k of ['live','book'])el('tab-'+k).setAttribute('aria-selected',k===key)
+  panes();if(key==='book'&&!el('page').firstChild)list()
+}
+
+// ---------------------------------------------------------------- recettes
+const say=(text,bad)=>{el('say').textContent=text||'';el('say').className=bad?'bad':''}
+let job=0
+/** Remplace la page des recettes ; une réponse arrivée après un changement de page est ignorée. */
+async function open(build){
+  const mine=++job;say('');
+  for(const i of el('page').querySelectorAll('img'))if(i.src)URL.revokeObjectURL(i.src)
+  el('page').replaceChildren(h('p',{},'…'))
+  try{const nodes=await build(()=>mine===job);if(mine===job){el('page').replaceChildren(...[nodes].flat(9));scrollTo(0,0)}}
+  catch(e){if(mine===job){el('page').replaceChildren(btn('Retour aux recettes',list));say(e.message,true)}}
+}
+/** Une action unique : boutons gelés pendant la demande, refus affiché. */
+async function act(button,work){
+  button.disabled=true;say('…')
+  try{say(await work()||'')}catch(e){say(e.message,true);return e}finally{button.disabled=false}
+}
+async function picture(img,id){
+  const mine=job
+  try{const r=await send('read/recipes/'+encodeURIComponent(id)+'/image','',15000)
+    if(r.ok&&mine===job){img.src=URL.createObjectURL(await r.blob());img.hidden=false}}catch(e){}
+}
+const lazy=new IntersectionObserver(all=>{for(const x of all)if(x.isIntersecting){lazy.unobserve(x.target);picture(x.target,x.target.dataset.id)}})
+const LABELS={all:'Toutes',recent:'Récentes',frequent:'Fréquentes',favorites:'Favoris',user:'Mes recettes',community:'Communauté',quick:'30 min max',
+  mealie:'Mealie',tandoor:'Tandoor',imported:'Lidl',lidl_community:'Membres Lidl',vegetarian:'Végétarien'}
+let query={q:'',filter:'all',category:''}, chips=[{filter:'all'}]
+function list(){return open(async live=>{
+  const box=h('div'), more=btn('Afficher la suite',()=>act(more,()=>load(box.childElementCount)))
+  async function load(offset){
+    const p=new URLSearchParams({q:query.q,filter:query.filter,offset,limit:20})
+    if(query.category)p.set('category',query.category)
+    const d=await api('read/recipes?'+p)
+    if(!live())return
+    if(d.filters)chips=d.filters
+    for(const r of d.items){
+      const img=h('img',{className:'thumb',alt:''})
+      if(r.hasImage){img.dataset.id=r.id;lazy.observe(img)}
+      box.append(h('button',{type:'button',className:'item',onclick:()=>view(r.id)},img,
+        h('span',{},(r.favorite?'★ ':'')+r.title,h('br'),h('small',{},[r.user?'Ma recette':r.category,r.totalMinutes?r.totalMinutes+' min':''].filter(Boolean).join(' · ')))))
+    }
+    more.hidden=box.childElementCount>=d.total
+    return d.total?'':'Aucune recette.'
+  }
+  const note=await load(0)
+  const search=h('input',{type:'search',value:query.q,maxLength:100})
+  const head=h('form',{onsubmit:e=>{e.preventDefault();query.q=search.value.trim();list()}},field('Rechercher',search))
+  const filters=h('div',{className:'row',role:'group','aria-label':'Filtres'},chips.map(c=>h('button',{type:'button',className:'plain',
+    'aria-pressed':String(c.filter===query.filter&&(c.category||'')===query.category),
+    onclick:()=>{query={q:query.q,filter:c.filter,category:c.category||''};list()}},c.category||LABELS[c.filter]||c.filter)))
+  const tools=canWrite?h('div',{className:'row'},btn('Nouvelle recette',()=>edit(null),''),btn('Importer',importer),btn('Corbeille',trash))
+    :h('p',{className:'note'},'Lecture seule. Pour écrire : sur le robot, liste des appareils appairés, « Gérer mes recettes ».')
+  if(note)setTimeout(()=>say(note))
+  return [tools,kept()?btn('Reprendre le brouillon « '+(kept().title||'sans titre')+' »',()=>edit(null,kept())):'',head,filters,box,more]
+})}
+
+const ingredientText=i=>[i.qty,i.unit,i.name].filter(Boolean).join(' ')+(i.note?' ('+i.note+')':'')
+/** Une étape comme le robot la montre : texte, pesée, réglage. */
+const stepView=(text,grams,machine,review,n)=>h('div',{className:'step'},n+'. '+text,
+  grams?h('span',{className:'set'},'Peser '+grams+' g'):'',
+  machine?h('span',{className:'set'},(review?'À vérifier sur le robot · ':'')+(machine.summary||describe(machine))):'')
+function view(id){return open(async()=>{
+  const r=await api('read/recipes/'+encodeURIComponent(id)), path='write/recipes/'+encodeURIComponent(id)
+  const img=h('img',{id:'photo',alt:'Photo de la recette',hidden:true});if(r.hasImage)picture(img,id)
+  const people=n=>async e=>{await act(e.target,()=>api(path+'/servings',{servings:n}).then(()=>{}))||view(id)}
+  const tools=h('div',{className:'row'},btn('Retour',list))
+  if(canWrite){
+    tools.append(btn(r.favorite?'★ Favori':'☆ Favori',async e=>{await act(e.target,()=>api(path+'/favorite',{favorite:!r.favorite}).then(()=>{}))||view(id)}))
+    if(r.user)tools.append(btn('Modifier',()=>edit(id),''),btn('Mettre à la corbeille',async e=>{
+      if(!confirm('Mettre « '+r.title+' » à la corbeille ? Vous pourrez la restaurer.'))return
+      const bad=await act(e.target,async()=>{const s=await api('read/recipes/'+encodeURIComponent(id)+'/edit');await api(path+'/trash',{version:s.version})})
+      if(!bad)list()},'danger'))
+    else tools.append(btn('Ma version',e=>act(e.target,async()=>{const c=await api(path+'/copy');edit(c.id)}),''))
+  }
+  const portions=h('div',{className:'row'},h('span',{},r.servings?r.servings+' '+(r.servingUnit||'personnes'):''))
+  if(canWrite&&r.baseServings)portions.append(h('button',{type:'button',className:'plain',disabled:r.servings<=r.minServings,onclick:people(r.servings-1),'aria-label':'Une personne de moins'},'−'),
+    h('button',{type:'button',className:'plain',disabled:r.servings>=r.maxServings,onclick:people(r.servings+1),'aria-label':'Une personne de plus'},'+'))
+  return [tools,img,h('h2',{},r.title),h('p',{className:'soft'},[r.author,r.category,r.totalMinutes?r.totalMinutes+' min':''].filter(Boolean).join(' · ')),portions,
+    r.bowlTooFull?h('p',{className:'note'},'Ces quantités risquent de dépasser le bol.'):'',
+    h('div',{className:'card'},h('h3',{},'Ingrédients'),r.ingredients.map(g=>[g.title?h('h3',{},g.title):'',h('ul',{},g.items.map(i=>h('li',{},ingredientText(i))))]).flat()),
+    h('div',{className:'card'},h('h3',{},'Étapes'),r.steps.map((s,i)=>stepView(s.text,s.weigh?.grams,s.machine,s.needsReview,i+1))),
+    r.notes?h('div',{className:'card pre'},h('h3',{},'Notes'),r.notes):'']
+})}
+function trash(){return open(async()=>{
+  const d=await api('read/trash')
+  return [btn('Retour',list),h('h2',{},'Corbeille'),d.items.length?d.items.map(x=>h('div',{className:'row card'},h('span',{},x.title||'Sans titre'),
+    btn('Restaurer',async e=>{await act(e.target,()=>api('write/trash/'+encodeURIComponent(x.id)+'/restore').then(()=>{}))||view(x.id)}))):h('p',{},'La corbeille est vide.')]
+})}
+
+// ---------------------------------------------------------------- import
+function importer(){return open(()=>{
+  const text=h('textarea',{rows:8,maxLength:64000}), out=h('div')
+  const go=btn('Aperçu',()=>act(go,async()=>{out.replaceChildren();preview(out,await api('write/import',{text:text.value},60000))}),'')
+  return [btn('Retour',list),h('h2',{},'Importer'),h('p',{},'Un aperçu n’enregistre rien.'),field('Lien d’une recette, ou texte avec titre, ingrédients et étapes',text),go,out]
+})}
+function preview(out,d){
+  const r=d.recipe, title=h('input',{value:r.title,maxLength:200}), photo=h('input',{type:'checkbox'})
+  const save=mode=>async e=>{let made
+    const bad=await act(e.target,async()=>{made=await api('write/import/save',{draft:d.draft,mode,title:title.value,photo:photo.checked},60000)})
+    if(!bad){await view(made.id);if(made.photoFailed)say('Recette enregistrée, mais sans sa photo.',true)}}
+  out.replaceChildren(h('div',{className:'card'},field('Titre',title),r.notes?h('p',{className:'soft'},'Source : '+r.notes):'',
+    h('ul',{},r.ingredients.flatMap(g=>g.items).map(i=>h('li',{},ingredientText(i)))),r.steps.map((s,i)=>stepView(s.text,s.weigh?.grams,s.machine,s.needsReview,i+1))),
+    d.photo?h('label',{},photo,'Télécharger la photo'):'',
+    d.existing?h('div',{className:'note'},'Déjà dans Mes recettes : « '+d.existing.title+' ».',h('div',{className:'row'},
+      btn('Conserver l’ancienne',()=>view(d.existing.id)),btn('Créer une copie',save('copy')),btn('Remplacer',save('replace'),'danger')))
+      :btn('Enregistrer',save('new'),''))
+}
+
+// ---------------------------------------------------------------- éditeur
+const KEYS=['program','seconds','speed','tempC','reverse','accessory','pulses']
+const bare=m=>m&&Object.fromEntries(KEYS.map(k=>[k,m[k]]))
+const hex=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')
+const time=s=>[s>=60?Math.floor(s/60)+' min':'',s%60?s%60+' s':''].filter(Boolean).join(' ')
+let kinds=[]
+function describe(m){
+  const k=kinds.find(x=>x.program===m.program), has=p=>!k||k.params.includes(p)
+  return [k&&m.program!=='manuel'?k.label:'',has('seconds')&&m.seconds?time(m.seconds):'',has('tempC')&&m.tempC?m.tempC+' °C':'',has('speed')?'vitesse '+m.speed:'',
+    has('reverse')&&m.reverse?'sens inverse':'',has('accessory')&&m.accessory==='WHISK'?'fouet':'',has('pulses')&&m.pulses?m.pulses+' impulsions':''].filter(Boolean).join(' · ')
+}
+// Le brouillon reste dans ce navigateur jusqu'à l'enregistrement : ni conflit ni panne de réseau ne le perdent.
+function kept(){try{return JSON.parse(localStorage.getItem('toque-brouillon'))}catch(e){return null}}
+const keep=f=>{try{localStorage.setItem('toque-brouillon',JSON.stringify(f))}catch(e){}}
+const forget=()=>localStorage.removeItem('toque-brouillon')
+function edit(id,form){return open(async()=>{
+  const set=await api('read/editor');kinds=set.settings?.kinds||[]
+  const manual=set.settings?.manual, max=set.limits
+  let f=form
+  if(!f&&kept()&&(!id||kept().id===id)&&confirm('Reprendre le brouillon « '+(kept().title||'sans titre')+' » gardé dans ce navigateur ?'))f=kept()
+  if(!f&&id){const [e,shown]=await Promise.all([api('read/recipes/'+encodeURIComponent(id)+'/edit'),api('read/recipes/'+encodeURIComponent(id))])
+    f={id:e.id,version:e.version,title:e.title,servings:e.servings,totalMinutes:e.totalMinutes,difficulty:e.difficulty,notes:shown.notes||'',oldNotes:shown.notes||'',
+      groups:e.ingredients.map(g=>({title:g.title,text:g.items.join('\n')})),
+      steps:e.steps.map(s=>({from:s.index,text:s.text,grams:s.grams,machine:bare(s.machine),review:s.needsReview}))}}
+  f=f||{draft:hex(),title:'',servings:4,totalMinutes:0,difficulty:1,notes:'',oldNotes:'',groups:[],steps:[]}
+  if(!f.groups.length)f.groups.push({title:'',text:''})
+  const body=h('div'), changed=()=>keep(f)
+  const text=(o,k,props)=>h(props.rows?'textarea':'input',{value:o[k],oninput:e=>{o[k]=e.target.value;changed()},...props})
+  const num=(o,k,min,max,then)=>h('input',{type:'number',min,max,value:o[k],oninput:e=>{o[k]=Math.round(Number(e.target.value))||0;changed();then&&then()}})
+  const pick=(value,options,then)=>{const s=h('select',{onchange:()=>{then(s.value);changed()}},options.map(([v,l])=>h('option',{value:v},l)));s.value=String(value);return s}
+  const move=(all,i,d)=>{const [x]=all.splice(i,1);all.splice(i+d,0,x);changed();redraw()}
+  function setting(s){
+    const m=s.machine, k=m&&kinds.find(x=>x.program===m.program), touch=()=>{s.touched=true;s.review=true}
+    const out=[field('Réglage du robot',pick(m?m.program:'',[['','Aucun'],...kinds.map(x=>[x.program,x.label]),...(m&&!k?[[m.program,'Réglage gardé tel quel']]:[])],v=>{
+      touch();s.machine=v?{...kinds.find(x=>x.program===v).default}:null;redraw()}))]
+    if(k){const has=p=>k.params.includes(p), g=h('div',{className:'grid'})
+      if(has('seconds')){const d={min:Math.floor(m.seconds/60),sec:m.seconds%60}, set=()=>{touch();m.seconds=d.min*60+d.sec}
+        g.append(field('Minutes',num(d,'min',0,999,set)),field('Secondes',num(d,'sec',0,59,set)))}
+      if(has('speed'))g.append(field('Vitesse',pick(m.speed,Array.from({length:(manual?.maxSpeed||10)+1},(_,i)=>[i,i||'0 (sans mélange)']),v=>{touch();m.speed=+v})))
+      if(has('tempC'))g.append(field('Température',m.program==='manuel'&&manual?pick(m.tempC,[...new Set([0,...manual.temperaturesC,m.tempC])].sort((a,b)=>a-b).map(t=>[t,t?t+' °C':'Sans chauffe']),v=>{touch();m.tempC=+v})
+        :num(m,'tempC',k.minTempC,k.maxTempC,touch)))
+      if(has('pulses'))g.append(field('Impulsions',num(m,'pulses',k.minPulses,k.maxPulses,touch)))
+      if(has('accessory'))g.append(field('Accessoire',pick(m.accessory,(manual?.accessories||['BLADE']).map(a=>[a,a==='WHISK'?'Fouet':'Lame']),v=>{touch();m.accessory=v})))
+      if(has('reverse')&&manual?.reverse!==false)g.append(h('label',{},h('input',{type:'checkbox',checked:m.reverse,onchange:e=>{touch();m.reverse=e.target.checked;changed()}}),'Sens inverse'))
+      out.push(g,k.hint?h('small',{},k.hint):'')}
+    return out
+  }
+  function redraw(){
+    const groups=f.groups.map((g,i)=>h('div',{className:'card'},f.groups.length>1||g.title?field('Titre de la section',text(g,'title',{maxLength:max.maxLine})):'',
+      field('Un ingrédient par ligne (« 200 g farine »)',text(g,'text',{rows:Math.max(4,g.text.split('\n').length+1)})),
+      f.groups.length>1?btn('Retirer la section',()=>{f.groups.splice(i,1);changed();redraw()}):''))
+    const steps=f.steps.map((s,i)=>h('div',{className:'card'},h('h3',{},'Étape '+(i+1)),field('Texte',text(s,'text',{rows:3,maxLength:max.maxStepText})),
+      field('À peser, en grammes (0 : rien)',num(s,'grams',0,max.maxGrams)),setting(s),
+      h('div',{className:'row'},h('button',{type:'button',className:'plain',disabled:!i,onclick:()=>move(f.steps,i,-1),'aria-label':'Monter l’étape '+(i+1)},'↑'),
+        h('button',{type:'button',className:'plain',disabled:i===f.steps.length-1,onclick:()=>move(f.steps,i,1),'aria-label':'Descendre l’étape '+(i+1)},'↓'),
+        btn('Retirer',()=>{f.steps.splice(i,1);changed();redraw()}))))
+    body.replaceChildren(h('div',{className:'card'},field('Titre',text(f,'title',{maxLength:max.maxTitle})),h('div',{className:'grid'},
+        field('Personnes',num(f,'servings',max.minServings,max.maxServings)),field('Durée totale (min)',num(f,'totalMinutes',0,max.maxTotalMinutes)),
+        field('Difficulté',pick(f.difficulty,[[1,'Facile'],[2,'Moyen'],[3,'Difficile']],v=>{f.difficulty=+v})))),
+      h('h2',{},'Ingrédients'),...groups,btn('Ajouter une section',()=>{f.groups.push({title:'',text:''});redraw()}),
+      h('h2',{},'Étapes'),...steps,btn('Ajouter une étape',()=>{f.steps.push({text:'',grams:0,machine:null});changed();redraw()}))
+  }
+  redraw()
+  const file=h('input',{type:'file',accept:'image/*'}), notes=text(f,'notes',{rows:4}), shown=h('div')
+  const look=btn('Voir le rendu sur le robot',()=>{shown.replaceChildren(h('div',{className:'card'},h('h3',{},f.title||'Sans titre'),
+    f.steps.map((s,i)=>stepView(s.text,s.grams,s.machine,s.review&&s.machine,i+1))))})
+  const conflict=h('div')
+  /** [fork] : une variante à part. Ses réglages partent en entier : le rang des étapes du robot a pu changer. */
+  const request=fork=>({title:f.title,servings:f.servings,totalMinutes:f.totalMinutes,difficulty:f.difficulty,
+    ingredients:f.groups.map(g=>({title:g.title,items:g.text.split('\n').map(x=>x.trim()).filter(Boolean)})).filter(g=>g.items.length),
+    steps:f.steps.map(s=>({...(s.from!=null&&!fork?{from:s.from}:{}),text:s.text,grams:s.grams,...(s.touched||fork||s.from==null?{machine:s.machine}:{})}))})
+  async function save(button,fork){
+    let done, warnings=[]
+    const bad=await act(button,async()=>{
+      if(fork){f.forkDraft=f.forkDraft||hex();keep(f);done=await api('write/recipes/'+encodeURIComponent(f.id)+'/fork',{...request(true),draft:f.forkDraft})}
+      else if(f.id)done=await api('write/recipes/'+encodeURIComponent(f.id)+'/edit',{...request(),version:f.version})
+      else{keep(f);done=await api('write/recipes',{...request(),draft:f.draft})}
+      const path='write/recipes/'+encodeURIComponent(done.id)
+      if(f.notes!==(fork?'':f.oldNotes))await api(path+'/notes',{notes:f.notes}).catch(e=>warnings.push('notes : '+e.message))
+      if(file.files[0])await api(path+'/image',await shrink(file.files[0]),60000).catch(e=>warnings.push('photo : '+e.message))
+    })
+    if(!bad){if(!warnings.length)forget()
+      await view(done.id);if(warnings.length)say('Recette enregistrée, sauf '+warnings.join(' ; '),true);return}
+    conflict.replaceChildren(bad.code==='stale'?h('div',{className:'note'},'La recette a changé sur le robot. Votre version reste dans ce navigateur.',
+      h('div',{className:'row'},btn('Enregistrer la mienne à part',e=>save(e.target,true),''),btn('Relire celle du robot',()=>view(f.id)))):'')
+  }
+  return [btn('Retour',()=>f.id?view(f.id):list()),h('h2',{},f.id?'Modifier':'Nouvelle recette'),body,
+    h('div',{className:'card'},field('Notes',notes),field('Photo',file)),look,shown,
+    h('p',{className:'soft'},'Un réglage nouveau ou changé sera à vérifier sur le robot avant son premier lancement.'),conflict,
+    h('div',{className:'row'},btn('Enregistrer',e=>save(e.target),''),btn('Abandonner le brouillon',()=>{if(confirm('Abandonner ces modifications ?')){forget();f.id?view(f.id):list()}}))]
+})}
+/** Photo ramenée à 1600 px en JPEG avant l'envoi. */
+async function shrink(file){
+  const url=URL.createObjectURL(file), img=new Image()
+  try{
+    await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('image illisible'));img.src=url})
+    const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas')
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k)
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height)
+    return {type:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1]}
+  }finally{URL.revokeObjectURL(url)}
+}
+
 document.onvisibilitychange=()=>{disable();if(!document.hidden)refresh()}
+panes()
 refresh(secret?'pair':'',secret)
 setInterval(()=>{if(token)refresh()},1500)
 </script></html>

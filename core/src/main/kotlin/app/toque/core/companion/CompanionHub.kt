@@ -230,6 +230,9 @@ class CompanionHub(
         return after
     }
 
+    /** Droit d'écrire les recettes d'un navigateur ([PairingManager.setRecipes]), depuis l'écran du robot. */
+    fun setPhoneRecipes(id: String, on: Boolean): Boolean = pairing.setRecipes(id, on)
+
     private fun fireWaiting() {
         val copy = synchronized(lock) { ArrayList(waitingListeners) }
         for (l in copy) try {
@@ -947,8 +950,11 @@ class CompanionHub(
      * Nouvelle recette perso écrite sur le téléphone : le robot lui donne son identifiant. Une seconde
      * demande avec le même brouillon (réponse perdue) enregistre sur la recette déjà créée, tant qu'elle
      * n'a pas changé sur le robot depuis.
+     *
+     * [basis] : la recette perso dont celle-ci est une variante (conflit de version) ; aidée par l'IA, la
+     * nouvelle le reste.
      */
-    internal fun createRecipe(phone: Phone, req: RecipeEditRequest): RecipeWrite {
+    internal fun createRecipe(phone: Phone, req: RecipeEditRequest, basis: String? = null): RecipeWrite {
         if (!host.writesRecipes) return RecipeWrite(error = unsupportedEdit())
         val key = phone.id + "|" + req.draft
         val known = synchronized(lock) { created[key] }
@@ -959,14 +965,15 @@ class CompanionHub(
             }
             return saved(w).also { r -> r.saved?.let { synchronized(lock) { known.version = RecipeEdits.version(it) } } }
         }
+        val ai = basis != null && (host.storedRecipe(basis) ?: return RecipeWrite(error = notFound())).aiAssisted
         val now = clock.wallMs()
         var w = RecipeWrite()
         // Identifiant déjà pris (même titre, même milliseconde) : le suivant.
         for (attempt in 0 until 4) {
-            val id = UserRecipes.newId(req.title.ifBlank { "recette" }, now + attempt)
+            val id = if (ai) UserRecipes.newAiId() else UserRecipes.newId(req.title.ifBlank { "recette" }, now + attempt)
             w = host.writeRecipe(id) { stored, _ ->
                 if (stored != null) RecipeWrite(error = EditError(409, "busy", tr("Réessayez dans un instant")))
-                else RecipeEdits.apply(UserRecipes.blank(now).copy(id = id), null, req).from(phone.name)
+                else RecipeEdits.apply(UserRecipes.blank(now).copy(id = id, aiGenerated = ai), null, req).from(phone.name)
             }
             if (w.error?.code != "busy") break
         }
@@ -1002,6 +1009,33 @@ class CompanionHub(
             if (w.error?.code != "busy") break
         }
         return saved(w)
+    }
+
+    /**
+     * Enregistre une recette importée (brouillon construit par le robot, jamais par le navigateur). [version] :
+     * celle de la recette qu'elle remplace, null pour une nouvelle. Chaque réglage est à vérifier sur le robot.
+     */
+    internal fun saveImport(phone: Phone, recipe: Recipe, version: String?): RecipeWrite {
+        if (!host.writesRecipes) return RecipeWrite(error = unsupportedEdit())
+        val settings = recipe.steps.indices.toList()
+        fun judged(r: Recipe) = RecipeRules.check(r)?.let { RecipeWrite(error = EditError.of(it)) } ?: RecipeWrite(saved = r, typed = settings, phone = phone.name)
+        return saved(host.writeRecipe(recipe.id) { stored, inEditor ->
+            when {
+                version != null -> decideSave(recipe.id, stored, inEditor, version) { judged(recipe.copy(image = stored!!.image)) }
+                stored != null -> RecipeWrite(error = EditError(409, "exists", tr("Cette recette est déjà dans Mes recettes")))
+                else -> judged(recipe)
+            }
+        })
+    }
+
+    /** Met une recette perso à la corbeille : pas en cuisson, en attente ou ouverte, et seulement la [version] lue. */
+    internal fun trashRecipe(id: String, version: String): EditError? {
+        ownRecipeError(id)?.let { return it }
+        return host.trashRecipe(id) { stored, inEditor ->
+            if (synchronized(lock) { waiting?.recipeId == id || suspended?.recipeId == id })
+                EditError(409, "cooking", tr("Recette en attente sur le robot"))
+            else stored.let { s -> decideSave(id, s, inEditor, version) { RecipeWrite(saved = s) }.error }
+        }
     }
 
     /** Après une écriture : la recette en attente sur le robot, si c'est elle, prend son nouveau titre. */

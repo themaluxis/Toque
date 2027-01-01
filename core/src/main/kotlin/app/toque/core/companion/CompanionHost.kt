@@ -3,6 +3,7 @@ package app.toque.core.companion
 import app.toque.core.i18n.tr
 import app.toque.core.machine.JobSpec
 import app.toque.core.machine.Verdict
+import app.toque.core.recipes.Cookomix
 import app.toque.core.recipes.Portions
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.RecipeChip
@@ -66,6 +67,9 @@ data class CatalogQuery(val text: String = "", val filter: CatalogFilter = Catal
 
 /** Image d'une recette : JPEG, PNG ou WebP. */
 class ImageData(val bytes: ByteArray, val contentType: String)
+
+/** Une page de recette lue par le robot, ou pourquoi elle ne l'est pas. */
+class PageRead(val recipe: Cookomix.Imported? = null, val error: EditError? = null)
 
 /**
  * Réglage à appliquer, calculé par le compagnon sur le fil de l'appli juste avant d'agir.
@@ -228,6 +232,23 @@ interface CompanionHost {
      */
     fun setAppearance(accent: String?, theme: String?): CommandResult =
         CommandResult.refuse("unsupported", tr("Le robot ne change pas son apparence depuis le téléphone"))
+
+    /** Lit la recette à l'adresse [url] d'un site pris en charge. Rien n'est enregistré. */
+    fun readPage(url: String): PageRead =
+        PageRead(error = EditError(409, "unsupported", tr("Le robot ne lit pas les pages de recettes")))
+
+    /** Télécharge la photo [url] d'un site pris en charge ; null : adresse refusée, trop lourde ou illisible. */
+    fun readPhoto(url: String): ImageData? = null
+
+    /** Met la recette perso [id] à la corbeille si [decide] l'accepte (null), relu juste avant d'agir. */
+    fun trashRecipe(id: String, decide: (stored: Recipe?, inEditor: Boolean) -> EditError?): EditError? =
+        EditError(409, "unsupported", tr("Le robot n'a pas de corbeille"))
+
+    /** Les recettes de la corbeille, la dernière jetée d'abord. */
+    fun trashed(): List<Recipe> = emptyList()
+
+    /** Remet la recette [id] dans « Mes recettes » ; refusé si une recette porte déjà cet identifiant. */
+    fun restoreRecipe(id: String): EditError? = EditError(409, "unsupported", tr("Le robot n'a pas de corbeille"))
 
     /** L'hôte sait écrire les recettes perso venues du téléphone ([storedRecipe], [writeRecipe]) : `can.editRecipes`. */
     val writesRecipes: Boolean get() = false

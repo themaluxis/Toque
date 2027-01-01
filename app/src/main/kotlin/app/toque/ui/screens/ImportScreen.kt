@@ -3,15 +3,13 @@ package app.toque.ui.screens
 import android.view.View
 import android.widget.CheckBox
 import android.widget.LinearLayout
-import app.toque.ExtraRoots
 import app.toque.ai.AiClient
 import app.toque.core.i18n.tr
 import app.toque.core.recipes.*
+import app.toque.recipes.PageFetch
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Ui
-import java.net.URL
-import javax.net.ssl.HttpsURLConnection
 
 internal class ImportScreen(a: MainActivity) : Screen(a) {
     override val title = tr("Importer")
@@ -31,23 +29,13 @@ internal class ImportScreen(a: MainActivity) : Screen(a) {
             info.text = "…"
             Thread {
                 val result = runCatching {
-                    val raw = if (text.startsWith("http", true)) {
-                        val page = requireNotNull(Cookomix.normalize(text))
-                        Cookomix.parse(fetch(a, page, false).toString(Charsets.UTF_8), page)
-                            ?: throw MissingRecipe()
-                    } else ConnectImport.paste(text)
+                    val raw = if (text.startsWith("http", true)) PageFetch.recipe(a, text) else ConnectImport.paste(text)
                     ConnectImport.draft(raw) to raw.image
                 }
                 a.runOnUiThread {
                     if (generation == job && a.current === this) {
                         result.fold({ (draft, image) -> showDraft(draft, image) }, { error ->
-                            info.text = when (error) {
-                                is SiteStatus -> tr("Cookomix a répondu HTTP %d. Vérifiez le lien final ou collez le texte.", error.code)
-                                is MissingRecipe -> tr("Page reçue sans recette lisible. Collez le texte.")
-                                is javax.net.ssl.SSLException -> tr("Connexion sécurisée impossible. Vérifiez la date du robot et le certificat.")
-                                is java.io.IOException -> tr("Cookomix est inaccessible. Vérifiez le Wi-Fi ou collez le texte.")
-                                else -> tr("Import impossible. Vérifiez le lien ou collez le texte.")
-                            }
+                            info.text = PageFetch.message(error)
                         })
                     }
                 }
@@ -86,44 +74,12 @@ internal class ImportScreen(a: MainActivity) : Screen(a) {
         }
     }
 
-    private class SiteStatus(val code: Int) : Exception()
-    private class MissingRecipe : Exception()
-
     companion object {
-        private fun fetch(a: MainActivity, url: String, photo: Boolean): ByteArray {
-            val address = requireNotNull(if (photo) Cookomix.photoUrl(url) else Cookomix.normalize(url)?.takeIf { it == url })
-            val conn = URL(address).openConnection() as HttpsURLConnection
-            try {
-                conn.sslSocketFactory = ExtraRoots.socketFactory(a)
-                conn.instanceFollowRedirects = false
-                conn.setRequestProperty("Accept", if (photo) "image/*" else "text/html")
-                conn.connectTimeout = 10000
-                conn.readTimeout = 15000
-                val code = conn.responseCode
-                if (code != 200) throw SiteStatus(code)
-                val limit = if (photo) 4_000_000 else 3 * 1024 * 1024
-                return conn.inputStream.use { stream ->
-                    val out = java.io.ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val n = stream.read(buffer)
-                        if (n < 0) break
-                        require(out.size() + n <= limit)
-                        out.write(buffer, 0, n)
-                    }
-                    out.toByteArray()
-                }
-            } finally { conn.disconnect() }
-        }
-
         fun loadPhoto(a: MainActivity, r: Recipe, url: String) {
             val repo = a.app.recipes
             Thread {
                 val name = runCatching {
-                    val bytes = fetch(a, url, true)
-                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    require(bounds.outHeight in 64..4096 && bounds.outWidth in 64..4096 && bounds.outHeight <= bounds.outWidth * 3)
+                    val bytes = PageFetch.photo(a, url)
                     AiClient.storeImage(android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP), repo.imagesDir)
                 }.getOrNull() ?: return@Thread
                 a.runOnUiThread {
